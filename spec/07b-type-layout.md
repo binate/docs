@@ -51,9 +51,12 @@ target's `int`, `2^(8W−1) − 1` bytes (`2^31 − 1` on a 32-bit target, `2^63
 a 64-bit one): offsets and lengths within an object are `int` values, and `len` of
 a byte array is its size (C implementations bound an object by `PTRDIFF_MAX` for the
 same reason). A program that forms a larger type — a declared type, a variable's,
-field's, element's or pointee's type, or a `sizeof` / `alignof` operand — is
-rejected (compile-time error). The bound is target-parameterized: a type may be
-valid for a 64-bit target and too large for a 32-bit one.
+field's, element's or pointee's type, a generic instance's type argument (whether
+or not the instance lays it out), or a `sizeof` / `alignof` operand — is rejected
+(compile-time error); a type whose size depends on a type parameter is judged for
+each instantiation the program names (§12.3 `gen.mono.check`). The bound is
+target-parameterized: a type may be valid for a 64-bit target and too large for a
+32-bit one.
 
 ## 7.13.2 Scalars
 
