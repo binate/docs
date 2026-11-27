@@ -89,9 +89,13 @@ variable, or of a function literal written where it is called (the function's
 one result; for a method, the variable's type is needed). Any other
 initializer's type depends on the type of each variable it names outside the
 array lengths in it, a function literal's body included. A type depends on each
-variable whose type the value of an array length within it needs: `len(v)`
-needs v's type, while `len(pick(func() int { return len(v) }))` needs only
-pick's result's. A variable whose type depends on itself, directly or through
+variable whose type the value of an array length within it needs. The value of
+`len(e)` needs e's type, found as an initializer's is: the type e spells at its
+head, or else the type of each variable e names outside the array lengths in
+it, a function literal's body included. So `len(v)` needs v's type,
+`len(pick(func() int { return len(v) }))` only pick's result's, and
+`len(h(func() int { return len(v) }).arr)` v's. A variable whose type depends
+on itself, directly or through
 other variables, is an error ("variable type cycle"): `var v [len(v)]int`;
 `var u = [len(u)]int{}`; `var a [len(b)]int` with `var b [len(a)]int`;
 `var b = [len(a)]int{}` with `var a = b`; `var a = len([len(b)]int{})` with
