@@ -206,6 +206,8 @@ named `_`: a method exists to be called by name, or to fill a method set.
   throughout the package's `.bn` files; a name the `.bni` declares is visible in
   the `.bni` too and is exported, while one only a `.bn` declares is not visible
   in the `.bni` (§16.4 `pkg.export`, §16.5 `pkg.bni.self-contained`).
+- **file** — the names a source file's imports bind, visible throughout that file
+  and in no other (§16.3 `pkg.import.scope`).
 - **block** — names declared inside a function body or a nested block (§9.5).
 
 `decl.scope.package-decls` — At **package scope** the permitted declarations are:

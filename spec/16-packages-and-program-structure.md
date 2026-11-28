@@ -98,6 +98,20 @@ identifier before the path string. An imported member is referenced
 **qualified** as `name.Member`, where `name` is the import path's last segment (or
 the alias, when given).
 
+`pkg.import.scope` — An import binds its name in the **file scope** of the source
+file that declares it (§9.6 `decl.scope.levels`): the name is visible throughout
+that file and in no other. The other files of the package, its `.bni` among them,
+see none of a file's imports, so a file imports each package it names, whichever of
+the package's other files import it too, and two files may bind one name to
+different packages. A generic declared in a file resolves its names in that file,
+wherever it is instantiated (§12.3 `gen.mono.check`). This holds for every package,
+a main program of several files among them.
+
+`pkg.import.conflict` _(Constraint)_ — An import may not bind the name of a
+package-level declaration of its package, whether that declaration is in the
+importing file or in another: the import does not shadow the declaration, though
+file scope lies within package scope; the program is rejected.
+
 `pkg.import.blank` — When the import alias is the **blank identifier** `_` (`import
 _ "pkg/foo"`), the import binds **no** qualifier — the package's members cannot be
 referenced through it — but the package still joins the import graph (`pkg.acyclic`)
