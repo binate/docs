@@ -37,6 +37,20 @@ recognized **only** inside a grouped const block; referencing it anywhere else
 (including a single non-grouped `const X = iota`) is an `undefined: iota` error.
 It is not a universe-scope binding.
 
+`decl.const.acyclic` _(Constraint)_ — A constant's value may not depend on the
+constant itself. It depends on the value of each constant its initializer names
+outside the operands of `len`, and on what the value of each `len(e)` in it, not
+within another's operand, needs (§9.2 `decl.var.type-acyclic`): e's head type,
+when e spells its type at its head, or else the type of each variable and the
+value of each constant e names outside the array lengths in it, a function
+literal's body included. So `const K = len(f(K))`, for `func f(x int) [3]int`,
+is 3, as is `const K = len(pick(func() int { return K }))`, while
+`const K = len([K]int{})` depends on K through its head's length. A constant
+whose value depends on itself, directly or through other declarations, is an
+error ("constant definition cycle"): `const A = B` with `const B = A`;
+`const K = len([K]int{})`; `const K = len(D)` with `var D = S{k: K}.a`, whose
+initializer spells no type at its head.
+
 `decl.const.redeclare` _(Constraint)_ — Declaring with `const` a name already
 declared in the **same** block scope — a parameter, an earlier declaration of the
 block, or an earlier member of the same group — is an error ("redeclared in this
@@ -87,12 +101,14 @@ signature), a composite literal of a written type (not `[...]T`), a `cast` or
 imported one, of a generic function's instance, of a method of a package
 variable, or of a function literal written where it is called (the function's
 one result; for a method, the variable's type is needed). Any other
-initializer's type depends on the type of each variable it names outside the
-array lengths in it, a function literal's body included. A type depends on each
-variable whose type the value of an array length within it needs. The value of
-`len(e)` needs e's type, found as an initializer's is: the type e spells at its
-head, or else the type of each variable e names outside the array lengths in
-it, a function literal's body included. So `len(v)` needs v's type,
+initializer's type depends on the type of each variable, and the value of each
+constant, it names outside the array lengths in it, a function literal's body
+included. A type depends on each variable whose type, and each constant whose
+value, the value of an array length within it needs. The value of `len(e)`
+needs e's type, found as an initializer's is: the type e spells at its head, or
+else the type of each variable and the value of each constant e names outside
+the array lengths in it, a function literal's body included. So `len(v)` needs
+v's type,
 `len(pick(func() int { return len(v) }))` only pick's result's, and
 `len(h(func() int { return len(v) }).arr)` v's. A variable whose type depends
 on itself, directly or through
