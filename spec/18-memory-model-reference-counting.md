@@ -217,9 +217,10 @@ to each managed parameter, which it releases at scope exit (unless the parameter
 is returned, `mem.return`). The **caller** passes a **borrow** — its own reference
 is unaffected by the call — and each side's references are independently balanced.
 (Mechanically, the callee acquires that reference on entry for `@T`/`@[]T`/`@func`;
-for an `@Iface` parameter the caller instead delivers exactly one reference at the
-call site, which the callee releases at exit. The observable net contract is the
-same either way.)
+for an `@Iface` parameter the caller instead acquires exactly one reference at the
+call site, which the callee releases at exit — for a statement temporary as for any
+other argument, the temporary keeping its own until the end of its statement
+(§18.4 `mem.temporary`). The observable net contract is the same either way.)
 
 `mem.borrow-arg` — A managed value passed where a **raw** parameter is expected
 (`@T` → `*T`, §8.4) is passed as a **borrow**: no count is taken, and the value
@@ -232,8 +233,12 @@ reference guarantees.
 without an acquire/release pair, eliminating a redundant increment-then-decrement.
 A move is valid **only when the source is expiring** — it will not be used again
 — which holds for a statement temporary and for the last use of a local at a
-`return`. It is **never** valid for a value used again, a shared reference, or a
-package global.
+`return`. A statement temporary expires at the end of its statement, so it is moved
+only into a destination that lives at least that long — a variable it initializes
+or is assigned to, a location it is stored into, a `return`'s result, another of the
+statement's temporaries (a composite literal's field) — never into a call's
+parameter, which the callee releases when it returns. It is **never** valid for a
+value used again, a shared reference, or a package global.
 
 `mem.move.optimization` — A move is an **optimization, not a language
 guarantee**: the **observable behavior — when an allocation is freed — is
@@ -249,8 +254,8 @@ code that leaks: every managed allocation that is created is eventually released
 Reference-count operations are **never elided across a function boundary** — the
 reference-count adjustments that balance each managed parameter and returned value
 are emitted at the boundary, not optimized away across it (for `@T`/`@[]T`/`@func`
-this is the callee's entry acquire; for `@Iface` it is the caller-delivered single
-reference of the move model, §18.5) — and a value's destructor is reached through
+this is the callee's entry acquire; for `@Iface` it is the caller's acquire at the
+call site, §18.5) — and a value's destructor is reached through
 a type-independent handle, so that a value created in one execution mode and
 released in another carries its own counting and cleanup correctly (the dual-mode
 interop contract, §19).
