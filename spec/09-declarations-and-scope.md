@@ -242,6 +242,20 @@ created during a statement lives until the end of that statement, at which point
 it is released (its destructor runs; Ch.18). This statement boundary is the unit
 of temporary lifetime.
 
+`decl.scope.statement.header` — The temporaries a compound statement's header
+produces belong to the compound statement: they live until its end, its body
+included. So an `if` statement's condition's temporaries, an `else if`'s
+included, live until the end of the `if` statement; a `switch` statement's tag's
+and case expressions', and a type switch's subject's (§14.10), until the end of
+the switch; and a range loop's operand's until the loop exits (§14.9
+`stmt.for.in.operand`). A `for` condition is evaluated before each iteration,
+and each evaluation's temporaries live until the end of the iteration it begins
+— after the body, before the post statement — or, for the evaluation that ends
+the loop, until the loop is left. However the statement or the iteration is left
+— at its end, or by a `break`, `continue` or `return` — the header's
+temporaries are released once, after the deferred blocks of the blocks left
+(§14.13 `stmt.defer.exit`).
+
 > _Note._ The full reference-counting semantics of temporaries — including that
 > a raw borrow of a temporary's backing must not outlive the statement (a
 > use-after-free is programmer error, not suppressed) — are specified in Ch.18

@@ -164,7 +164,10 @@ call result is therefore released, not leaked. A composite literal's storage is
 likewise a statement temporary, except where §13 `expr.composite.lifetime` keeps
 an addressed one alive with a `var` / `:=` binding. A deferred block's statements
 have temporaries of their own, released at the end of each statement, as any
-statement's are (§14.13 `stmt.defer`).
+statement's are (§14.13 `stmt.defer`). An operand of `&&` or `||` is part of its
+statement, so its temporaries too are released at the statement's end, whether
+or not the other operand is evaluated; and a compound statement's header's
+belong to the whole statement (§9.7 `decl.scope.statement.header`).
 
 `mem.scope-exit` — A managed local is released when its **block** scope exits
 (§9.5), after the deferred blocks scheduled on the block have run (§14.13
