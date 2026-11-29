@@ -98,6 +98,11 @@ identifier before the path string. An imported member is referenced
 **qualified** as `name.Member`, where `name` is the import path's last segment (or
 the alias, when given).
 
+`pkg.import.qualifier` _(Constraint)_ — An import's name is not a value: it appears
+only as the qualifier of one of its package's members, `name.Member`. Read as an
+expression on its own — `var p = testing`, `f(testing)`, an operand of `==` — it is
+an error.
+
 `pkg.import.scope` — An import binds its name in the **file scope** of the source
 file that declares it (§9.6 `decl.scope.levels`): the name is visible throughout
 that file and in no other. The other files of the package, its `.bni` among them,
