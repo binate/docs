@@ -108,9 +108,13 @@ an untyped non-constant integer expression they act at the type it acquires
 
 `expr.shift` — `<<` and `>>` require integer operands. The **count** (right
 operand) may be any integer type, independent of the value's type; the **result
-type is the value's** (left operand) type. `>>` is **arithmetic** (sign-filling)
-for a signed value and **logical** (zero-filling) for an unsigned value; `<<` is
-logical.
+type is the value's** (left operand) type. An untyped integer constant count is
+given no type: its **exact value** is the count, which `expr.shift.overshift`
+and `expr.shift.negative` read, so with `var a int` the shift
+`a << 0x8000000000000000` is `0` on every target. An untyped non-constant count
+takes the default type `int` (`expr.shift.untyped-value.typing`). `>>` is
+**arithmetic** (sign-filling) for a signed value and **logical** (zero-filling)
+for an unsigned value; `<<` is logical.
 
 `expr.shift.overshift` — A **non-negative** shift count **≥ the value's bit
 width** yields a **defined** result on every backend: `0` for a logical shift,
@@ -157,15 +161,16 @@ default type `int` and then converts as an `int` value would (§11.4); and where
 no type is required it takes its **default type `int`** (§6.2) — for example in
 a short or untyped variable declaration (`x := e`, `var x = e`), a blank
 `_ = e` assignment, a `switch` tag, an index, sub-slice bound, `make_slice`
-length, `unsafe_index` index, shift count, `bit_cast` / `box` operand,
-`__c_call` argument, a selector receiver, or a comparison against another
-untyped operand. (A type-parameter target takes whatever an untyped constant
-takes there, Ch.12.)
+length, `unsafe_index` index, `bit_cast` / `box` operand, `__c_call` argument,
+a selector receiver, or a comparison against another untyped operand. (A
+type-parameter target takes whatever an untyped constant takes there, Ch.12.)
 
 The type flows down **only through the operands that make up the expression**
 — the operands of `+`, `-`, `~`, and the arithmetic and bitwise operators, and the
-value operand of each shift; a shift count is its own position (`int` by default
-when it is untyped: in `var u uint8 = 1 << (1 << n)` the inner shift is `int`).
+value operand of each shift; a shift count is its own position, where an untyped
+non-constant integer expression takes the default type `int` (in
+`var u uint8 = 1 << (1 << n)` the inner shift is `int`), unlike an untyped
+constant, whose exact value is the count (`expr.shift`).
 Every shift reached this way produces a result of that type; every **maximal
 untyped constant subexpression** reached this way — including each shift's
 value operand — is evaluated as a constant expression (§6.4) and its **value
