@@ -110,7 +110,12 @@ else the type of each variable and the value of each constant e names outside
 the array lengths in it, a function literal's body included. So `len(v)` needs
 v's type,
 `len(pick(func() int { return len(v) }))` only pick's result's, and
-`len(h(func() int { return len(v) }).arr)` v's. A variable whose type depends
+`len(h(func() int { return len(v) }).arr)` v's. Of e's type, `len(e)` needs
+only the array its length is read from — through a named type's underlying
+type, an alias or `readonly` — not the types that array holds: with
+`type S struct { x [len(V)]int }` and `var V [3]S`, S's x is a `[3]int`, whatever
+S holds, while with `type S [len(V)]int` and `var V S`, S's length would need
+itself, and has no value (§7.5 `type.array.form`). A variable whose type depends
 on itself, directly or through
 other variables, is an error ("variable type cycle"): `var v [len(v)]int`;
 `var u = [len(u)]int{}`; `var a [len(b)]int` with `var b [len(a)]int`;
