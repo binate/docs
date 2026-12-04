@@ -73,8 +73,10 @@ for `take(x *any)` borrows it as a non-addressable value (§11.4
 so the temporary allocates nothing), and `box(add)` boxes it as an `@(@func(…))`,
 from which an `@any` is built. The dynamic type is the name-less function-value
 type, which no assertion target names (§7.13.14); a named function-value type
-recovers one (`var f Fn = add`, borrowed as `&f`, asserted `.(*Fn)`). A method
-expression (§10.11) is already a `*func` value and is borrowed or boxed as that.
+recovers one (`var f Fn = add`, borrowed as `&f`, asserted `.(*Fn)`). `present`'s
+operand (§15.5 `builtin.present`) has no destination either and decays the same
+way, so `present(add)` is `true`. A method expression (§10.11) is already a `*func`
+value and is borrowed or boxed as that.
 
 `func.lit.noncapturing` — A function literal `func(P…) R { … }` in expression
 position evaluates to a function value. A **non-capturing** literal (one that
