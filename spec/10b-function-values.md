@@ -58,9 +58,12 @@ function-value kind, which this nominal rule rejects).
 
 ## 10.9 Non-capturing function literals and function references
 
-`func.ref.decay` — A reference to a named top-level function — or to the
-predeclared `panic` (§15.7) — decays to a function value of matching signature, assignable to a `*func` or `@func` destination —
-including a **named** function-value type (`var f Fn = add`). The destination's
+`func.ref.decay` — A reference to a named top-level function — or to an instance
+of a generic one (`g[int]`, §12.2 `gen.instantiate`), or to the predeclared
+`panic` (§15.7) — decays to a function value of matching signature (for an
+instance, the generic's signature with each type parameter replaced by its type
+argument), assignable to a `*func` or `@func` destination — including a **named**
+function-value type (`var f Fn = add`). The destination's
 alias/named/`readonly` wrappers are peeled for the match; parameter names are
 ignored. A reference with no function-value destination — a raw interface value
 such as a `*any` parameter, or `box`'s operand — decays to its default, the managed

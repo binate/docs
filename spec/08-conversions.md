@@ -43,7 +43,8 @@ following holds:
    `[N]char`) — the string/array-literal decay of §6.6. The `[N]char` form drops
    element-level `readonly`, which is permitted here because the array is
    value-copied (§8.3).
-9. `S` is a **reference to a declared function** and `D` is a function-value type
+9. `S` is a **function reference** (a named function, a generic function's
+   instance, or `panic`; §10.9 `func.ref.decay`) and `D` is a function-value type
    (`*func(…)` or `@func(…)`, including a named function-value type; §7.3) with a
    matching signature (Ch.10).
 

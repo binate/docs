@@ -207,8 +207,9 @@ scalar, not an unnamed composite).
 `type.named.func-value-nominal` — As an exception to the unnamed-composite rule,
 a named **function-value** type is *nominal*: a bare existing `@func(int) int`
 value is **not** implicitly assignable to `Fn`. `Fn` is constructible from a
-function *reference* (a named function; §10.9 `func.ref.decay`) or from a
-function *literal* (`var f Fn = func(…){…}`); a literal whose destination has
+function *reference* (a named function, a generic function's instance or `panic`;
+§10.9 `func.ref.decay`) or from a function *literal* (`var f Fn = func(…){…}`); a
+literal whose destination has
 type `Fn` and whose signature matches has type `Fn` itself (§10.9
 `func.lit.inferred-default`).
 
@@ -457,7 +458,9 @@ decay is the managed→raw rule, §7.8).
 
 `type.func.nillable` — Function-value types are **nillable** (a nil function
 value is both words zero and a meaningful state). A reference to a named
-top-level function or method is assignable to a matching `*func`/`@func` type.
+top-level function, to a generic function's instance or to the predeclared `panic`
+is assignable to a matching `*func`/`@func` type, and a method expression or method
+value (§10.11) to a matching `*func` type.
 Full semantics of function values and closures are Ch.10.
 
 ## 7.10 Interface value types and `any`

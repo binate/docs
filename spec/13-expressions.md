@@ -316,7 +316,8 @@ whose address exists; `&` (`expr.unary.addr`), an assignment target
 Every **other** operand is a computed value with **no storage** and is **not**
 addressable: a **named constant** (§9.1); a **bare literal** (`5`, `3.14`, `true`,
 `'a'`, `"s"`, `nil`, or a func literal `func(){}`); a **named function** (`g`,
-`pkg.f`) — a function value is obtained by naming the function directly,
+`pkg.f`), a generic function's **instance** (`g[int]`) — a function value is
+obtained by naming the function directly,
 `var fp *func() = g`, not by addressing it — or a **method value** (`obj.m`) /
 **method expression** (`T.m`); and the result of a **call**, an arithmetic /
 unary / comparison expression, or a `make` / `cast` / `bit_cast` / sub-slice

@@ -185,11 +185,12 @@ emptiness/"is-set" test where `== nil` is a footgun or disallowed.
 
 The operand takes no type from its context, so an untyped constant takes its
 **default type** (§6.2 `const.default`) and a reference to a named top-level
-function decays to its default, the managed `@func(…)` (§10.9 `func.ref.decay`),
-whose vtable word is always set. Thus `present(f)` of a top-level function `f`
-(or of the predeclared `panic`) is `true`, and a string literal, whose default
-type is `@[]readonly char` (§6.6 `const.string.types`), is set when it is not
-empty: `present("ab")` is `true` and `present("")` is `false`. An untyped
+function or to a generic function's instance decays to its default, the managed
+`@func(…)` (§10.9 `func.ref.decay`), whose vtable word is always set. Thus
+`present(f)` of a top-level function `f`, of an instance `g[int]` (`g[T]` in a
+generic body), or of the predeclared `panic` is `true`, and a string literal,
+whose default type is `@[]readonly char` (§6.6 `const.string.types`), is set when
+it is not empty: `present("ab")` is `true` and `present("")` is `false`. An untyped
 integer, floating-point or boolean constant defaults to a value type and
 is rejected, as is `nil`, which has no default type (§7.7 `type.nil.literal`).
 
