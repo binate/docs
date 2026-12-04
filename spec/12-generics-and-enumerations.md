@@ -13,8 +13,9 @@ choices, relaxable later, not instability.
 
 `gen.typeparams` — A **function**, a **type declaration** (of any underlying
 type: a struct, an array, a pointer, a slice, a function value, …), or an
-**interface** may declare **type parameters** in a bracketed list after its name,
-each with a constraint:
+**interface** (an interface alias included: §11.7 `iface.alias.generic`) may
+declare **type parameters** in a bracketed list after its name, each with a
+constraint:
 
 ```
 TypeParams    = "[" TypeParamDecl { "," TypeParamDecl } "]" ;
@@ -137,7 +138,8 @@ be any type (`type Sl[T any] = @[]T`, or a struct literal). An alias that reache
 itself with no defined type in between (`type R[T any] = @[]R[T]`) is an invalid
 recursive alias. A generic alias is not a method or `impl` receiver
 (`func.method.receiver-base`): a receiver binds the parameters of the generic type
-it names, which an alias's target may fix (`gen.no-conditional-impls`).
+it names, which an alias's target may fix (`gen.no-conditional-impls`). An
+interface alias may be generic too (§11.7 `iface.alias.generic`).
 
 `gen.decl.definition` _(Constraint)_ — A generic type declaration has an
 underlying type: one with none (`type L[T any]`, an opaque or forward

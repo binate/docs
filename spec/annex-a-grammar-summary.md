@@ -224,7 +224,7 @@ Block         = "{" { Statement ";" } "}" ;
    result types may reference the interface being declared and may use `Self`. *)
 InterfaceDecl = "interface" identifier [ TypeParams ]
                   [ ":" InterfaceList ] "{" { MethodSig ";" } "}"
-              | "interface" identifier "=" TypeName ;   (* alias *)
+              | "interface" identifier [ TypeParams ] "=" TypeName ;   (* alias *)
 MethodSig     = identifier Signature ;
 InterfaceList = TypeName { "," TypeName } ;
 

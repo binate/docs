@@ -22,7 +22,7 @@ declared and may use `Self` (§11.9). An empty body is allowed (§11.5).
 
 ```
 InterfaceDecl    = "interface" identifier [ TypeParams ] [ ":" InterfaceList ] "{" { MethodSig ";" } "}"
-                 | "interface" identifier "=" InterfaceName ;   (* alias — §11.7 *)
+                 | "interface" identifier [ TypeParams ] "=" TypeName ;   (* alias — §11.7 *)
 MethodSig        = identifier Signature ;
 ```
 
@@ -243,6 +243,22 @@ through either name. This is distinct from `interface X : Y {}` (§11.6), which
 declares a **new** interface extending `Y`. A regular `type X = Y` alias may not
 name an interface on its right-hand side; `interface X = Y` is the only
 interface-aliasing form.
+
+`iface.alias.generic` — An interface alias may declare **type parameters**
+(§12.1 `gen.typeparams`): `interface A[P₁, …] = I` declares no interface, and an
+instantiation `A[A₁, …]` **is** the target `I` with each type parameter replaced
+by its type argument — the same interface as that instance written out, wherever
+an interface is named: an interface-value type, an `impl` clause, an extension
+clause, a constraint, an alias's target. For `interface A[T any] = Getter[T]`,
+`A[int]` is `Getter[int]`, and `impl *S : A[int]` is `impl *S : Getter[int]`; the
+target may fix or reorder the parameters (`interface IntKeyed[V any] = Map[int,
+V]`), as a generic type alias's may (§12.2 `gen.instantiate.alias`). The target is
+checked where the alias is declared, as a generic declaration's types are: a type
+argument built from the alias's type parameters must satisfy its constraint there
+(§12.4 `gen.satisfy`). An alias that reaches itself with no interface declared in
+between (`interface R[T any] = Getter[*R[T]]`) is an invalid recursive alias. As
+for any generic, the alias's name without type arguments names no interface (§12.2
+`gen.instantiate`).
 
 ## 11.8 Cross-package interfaces and impl placement
 
