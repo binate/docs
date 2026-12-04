@@ -41,11 +41,14 @@ It is not a universe-scope binding.
 constant itself. It depends on the value of each constant its initializer names
 outside the operands of `len`, and on what the value of each `len(e)` in it, not
 within another's operand, needs (§9.2 `decl.var.type-acyclic`): e's head type,
-when e spells its type at its head, or else the type of each variable and the
-value of each constant e names outside the array lengths in it, a function
-literal's body included. So `const K = len(f(K))`, for `func f(x int) [3]int`,
-is 3, as is `const K = len(pick(func() int { return K }))`, while
-`const K = len([K]int{})` depends on K through its head's length. A constant
+when e spells its type at its head, or else, throughout e (a function literal's
+body included), the type of each variable and the value of each constant it names
+outside its array lengths, and each type written in it. So `const K = len(f(K))`,
+for `func f(x int) [3]int`, is 3, as is
+`const K = len(pick(func() int { return K }))`, while `const K = len([K]int{})`
+depends on K through its head's length, and
+`const K = len(h(func() int { var a [K]int; return 0 }).arr)` through a type its
+operand writes. A constant
 whose value depends on itself, directly or through other declarations, is an
 error ("constant definition cycle"): `const A = B` with `const B = A`;
 `const K = len([K]int{})`; `const K = len(D)` with `var D = S{k: K}.a`, whose
@@ -101,13 +104,15 @@ signature), a composite literal of a written type (not `[...]T`), a `cast` or
 imported one, of a generic function's instance, of a method of a package
 variable, or of a function literal written where it is called (the function's
 one result; for a method, the variable's type is needed). Any other
-initializer's type depends on the type of each variable, and the value of each
-constant, it names outside the array lengths in it, a function literal's body
-included. A type depends on each variable whose type, and each constant whose
-value, the value of an array length within it needs. The value of `len(e)`
-needs e's type, found as an initializer's is: the type e spells at its head, or
-else the type of each variable and the value of each constant e names outside
-the array lengths in it, a function literal's body included. So `len(v)` needs
+initializer's type depends, throughout the initializer (a function literal's
+body included), on the type of each variable and the value of each constant it
+names outside its array lengths, and on each type written in it. A type depends
+on each variable whose type, and each constant whose value, the value of an
+array length written within it needs. The value of `len(e)` needs e's type,
+found as an initializer's is: the type e spells at its head, or else, throughout
+e (a function literal's body included), the type of each variable and the value
+of each constant it names outside its array lengths, and each type written in
+it. So `len(v)` needs
 v's type,
 `len(pick(func() int { return len(v) }))` only pick's result's, and
 `len(h(func() int { return len(v) }).arr)` v's. Of e's type, `len(e)` needs
@@ -118,7 +123,9 @@ S holds, while with `type S [len(V)]int` and `var V S`, S's length would need
 itself, and has no value (§7.5 `type.array.form`). A variable whose type depends
 on itself, directly or through
 other variables, is an error ("variable type cycle"): `var v [len(v)]int`;
-`var u = [len(u)]int{}`; `var a [len(b)]int` with `var b [len(a)]int`;
+`var u = [len(u)]int{}`;
+`var w = h(func() int { var a [len(w)]int; return 0 }).arr`, through a type its
+initializer writes; `var a [len(b)]int` with `var b [len(a)]int`;
 `var b = [len(a)]int{}` with `var a = b`; `var a = len([len(b)]int{})` with
 `var b = h(a).arr` (b's initializer spells no type at its head, so b's type
 depends on a's, whatever h's parameter). Not a cycle: `var b = [len(a)]int{}`
