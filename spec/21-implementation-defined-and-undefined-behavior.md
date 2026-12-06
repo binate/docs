@@ -69,11 +69,13 @@ is **silent data corruption** (§7.13.13 `type.layout.keystone`, §19.3
 `exec.contract`).
 
 `behavior.cross-mode.scope` — The agreement binds the **result** of every
-**defined** operation. **Two** things lie outside it (and so **may** differ across
-modes): an **undefined** operation (§21.6), which is unconstrained; and the
+**defined** operation. **Three** things lie outside it (and so **may** differ across
+modes): an **undefined** operation (§21.6), which is unconstrained; the
 observable **form** of a **defined abort** whose form is mode/target-dependent
 (§21.5, e.g. nil-interface dispatch) — there, the *fact* of the abort is
-guaranteed but not its precise form. A divergence on the **defined** result of any
+guaranteed but not its precise form; and an **unspecified** value that a
+reinterpretation of a value's bytes reads (§21.5, e.g. a non-capturing function
+value's data word through `bit_cast`). A divergence on the **defined** result of any
 **defined** operation is a **non-conformance** (§21.9), never sanctioned latitude.
 
 ## 21.4 Implementation-defined behavior
@@ -128,7 +130,10 @@ yet resolved** (Annex C).
 
 `behavior.unspecified` — The following are **unspecified**: an implementation may
 choose freely, need not document the choice, and the choice is **not** a
-target-pinned promise. None is observable in the result of a conforming program.
+target-pinned promise. A program whose result depends on one is conforming but not
+portable (§2.1 `conf.program`). Padding contents and a non-capturing function
+value's data word can be read only through a reinterpretation of a value's bytes
+(`bit_cast`).
 
 | Item | Home |
 |------|------|
@@ -137,6 +142,7 @@ target-pinned promise. None is observable in the result of a conforming program.
 | Whether a **move** is applied — only **intermediate** refcounts (as read by reflection) may differ; *when* an allocation is freed is identical | §18.6 `mem.move.optimization`; §18.5 `mem.return` |
 | The observable **form** of a defined abort whose form is mode/target-dependent — nil-interface dispatch faults silently in compiled native code but diagnoses-and-exits under the VM (the *fact* of the abort is defined) | §19.5 `exec.divergence`; §17.5; §11.11 `iface.dispatch.nil` |
 | The **contents** of inter-field **padding** bytes over a value's lifetime (distinct from allocation, where a fresh payload is **zero-initialized** — §18.2, §15.2) | §7.13.3; §18.2 `mem.header` |
+| The **data word** of a **non-capturing** function value — a function reference's, a method expression's or a non-capturing literal's (what the vtable's `call` receives; the managed form counts it when it is not null) | §7.13.9 `type.layout.func-value`; §10.8 `func.value.repr`; §10.9 `func.lit.noncapturing` |
 | Whether a reference-count adjustment is **inlined** or realized as a runtime **call** (backend-private; the net effect is fixed) | §18.7 `mem.no-leak` |
 | Whether identical **read-only static literals** share one storage location (sound because they cannot be mutated) | §13.10 `expr.composite`, `expr.composite.slice` |
 
@@ -151,7 +157,7 @@ detectable fault for a silent leak, which is worse (§18.7).
 
 | Item | Home |
 |------|------|
-| Using a **raw borrow** (`*T`, `*[]T`, `*func`) after the managed value it borrows from is released — a **use-after-free** | §18.7 `mem.raw-uaf` |
+| Using a **raw borrow** (`*T`, `*[]T`, `*func`) after the managed value it borrows from is released — a **use-after-free** (a raw copy of a non-capturing function value excepted, §10.9 `func.lit.noncapturing`) | §18.7 `mem.raw-uaf` |
 | Calling a capturing **`*func`** closure (a function literal or a method value) after the frame that holds its closure record has ended — a use-after-free of the record | §10.10 `func.closure.allocation`; §18.7 `mem.raw-uaf` |
 | Releasing, while evaluating a later operand, a managed value an earlier operand of the same expression or statement read (or the object a location it designates lies in), before its use completes — e.g. `f(s, g())` where `g` reassigns `s` | §18.7 `mem.operand-release` |
 | Dereferencing a **dangling** `*T` (a freed object, or a local whose block has exited), or breaking refcount invariants through **raw aliasing** | §18.4 `mem.scope-exit`; §18.7 `mem.cycles`, `mem.determinism` |

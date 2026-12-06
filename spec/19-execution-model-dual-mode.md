@@ -75,21 +75,27 @@ values — with **no marshalling** at the boundary. Memory layout is therefore a
 This is the keystone that makes the two modes share one heap.
 
 > _Note._ "Same layout" pins field **positions and sizes**; a field's *value* may
-> still differ per mode where the value is **self-describing**. The one sanctioned
-> case is a `@[]readonly char` literal's `backing` word, whose form realizes the
-> literal's environment-lifetime — immortal (null backing) when compiled, an owned
-> VM-interned allocation when interpreted — an accepted mode-specific realization,
-> not a layout divergence (`type.layout.slice-managed.backing`, §7.13).
+> still differ per mode where the value is **self-describing**. Two cases are
+> sanctioned. One is a `@[]readonly char` literal's `backing` word, whose form
+> realizes the literal's environment-lifetime — immortal (null backing) when
+> compiled, an owned VM-interned allocation when interpreted — an accepted
+> mode-specific realization, not a layout divergence
+> (`type.layout.slice-managed.backing`, §7.13). The other is a non-capturing
+> function value's data word, which is unspecified (§7.13.9
+> `type.layout.func-value`); the managed form counts it when it is not null, so it
+> too describes itself.
 
 `exec.contract.errors` — Errors are **values**, not exceptions (§14.15): there is
 **no stack unwinding** to bridge across the mode boundary, so a call that crosses
 modes is an ordinary call returning ordinary values.
 
 `exec.contract.scope` — The agreement binds the **result** of every defined
-operation. Two things are **outside** it: an **undefined** operation (Ch.21) is
-unconstrained and may behave differently in each mode; and a **defined abort**
+operation. Three things are **outside** it: an **undefined** operation (Ch.21) is
+unconstrained and may behave differently in each mode; a **defined abort**
 whose observable *form* is target/mode-dependent (e.g. nil-interface dispatch,
-§19.5) guarantees the *abort*, not its precise form. The implementation-defined
+§19.5) guarantees the *abort*, not its precise form; and an **unspecified** value
+that a reinterpretation of a value's bytes reads (e.g. a non-capturing function
+value's data word, §21.5). The implementation-defined
 choices the two modes must nonetheless **agree on** for a target (notably word
 size) are catalogued in Ch.21.
 
@@ -130,7 +136,7 @@ home is §20.2 (not yet authored).
 
 ## 19.5 Cross-mode divergences
 
-`exec.divergence` — The contract (§19.3) is the target. Three kinds of cross-mode
+`exec.divergence` — The contract (§19.3) is the target. Five kinds of cross-mode
 difference are distinguished:
 
 - **Mode-dependent form of a defined abort** (accepted). Some **defined**
@@ -140,6 +146,10 @@ difference are distinguished:
   it faults silently in compiled native code but reports a diagnostic and exits
   under the bytecode VM (and, on a target with no memory protection, may not fault
   at all) — so the two forms are pinned by **separate** conformance tests per mode.
+- **Unspecified values read through a reinterpretation** (accepted). A
+  non-capturing function value's data word is unspecified (§7.13.9
+  `type.layout.func-value`), so reading it through `bit_cast` may give a different
+  result in each mode (§21.5).
 - **Undefined behavior** (accepted, undefined regardless). The raw-pointer /
   `unsafe_*` / `bit_cast` escape hatches and a use-after-free of a raw borrow
   (§18.7) are **undefined** (Ch.21); their behavior is not constrained and may

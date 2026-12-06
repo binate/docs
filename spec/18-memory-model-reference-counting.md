@@ -275,7 +275,9 @@ capturing `*func` closure after the frame that holds its closure record has ende
 not** suppress a release to prevent such a use-after-free: doing so would trade a
 detectable fault for a silent leak, which is worse. The discipline is to own with
 a managed value (`@[]T`) anything whose lifetime must extend past the borrow,
-rather than to keep a raw view alive (§18.1, `mem.managed-vs-raw`).
+rather than to keep a raw view alive (§18.1, `mem.managed-vs-raw`). A raw copy of a
+**non-capturing** function value is exempt: it stays valid for the rest of the
+program's run (§10.9 `func.lit.noncapturing`).
 
 `mem.operand-release` — Evaluating an operand does not acquire a managed value it
 reads, nor the managed object a location it designates lies in (`s[i]`, `p.f`):

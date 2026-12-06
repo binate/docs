@@ -444,8 +444,9 @@ function-value type (parameters are types only). A trailing `...T` in the
 parameter position marks a **variadic** function-value type (§10.3).
 
 `type.func.kinds` — The two function-value kinds — raw `*func(…)` and managed
-`@func(…)` — differ in who owns the closure record the data pointer designates: a
-managed function value holds a counted reference to it (and needs destruction); a
+`@func(…)` — differ in who owns the closure record the data pointer designates, if
+there is one: a managed function value holds a counted reference to it (and needs
+destruction); a
 raw one borrows it — from an `@func`, or, for a capturing `*func` literal or method
 value, from the enclosing frame, which keeps one record per closure site (§10.10
 `func.closure.allocation`). Function-value type identity is

@@ -76,10 +76,12 @@ size**, and the byte layout of every type — **shall be identical** in both mod
 for a target; any divergence is **silent data corruption**, not latitude.
 
 `conf.cross-mode.scope` — The agreement binds the **result** of every **defined**
-operation. Two things lie outside it: an **undefined** operation (Ch.21) is
-unconstrained and may differ between modes; and a **defined abort** whose
+operation. Three things lie outside it: an **undefined** operation (Ch.21) is
+unconstrained and may differ between modes; a **defined abort** whose
 observable *form* is mode- or target-dependent (for example nil-interface
-dispatch, §19.5) guarantees the *abort*, not its precise form. The full
+dispatch, §19.5) guarantees the *abort*, not its precise form; and an
+**unspecified** value that a reinterpretation of a value's bytes reads (for
+example a non-capturing function value's data word, §21.5). The full
 enumeration of what the modes must agree on, and what they need not, is §21.3.
 
 > _Note._ Full **in-process embedding** — a single running binary in which

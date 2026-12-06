@@ -29,8 +29,9 @@ usable type — the `*`/`@` prefix is mandatory (paralleling `*[]T`/`@[]T` and
 `func.value.repr` — A function value of either kind is **two words**
 `{vtable, data}` (§7.13 `type.layout.func-value`): the vtable is a `{dtor, call}`
 record (slot 0 destructor — null when nothing to destruct; slot 1 the call
-shim), and the data word points at the closure record (null for a non-capturing
-value). The concrete shim/trampoline mechanics are in Annex B.
+shim), and the data word is the context the call shim receives — for a capturing
+value its closure record; for a non-capturing value it is unspecified. The
+concrete shim/trampoline mechanics are in Annex B.
 
 `func.value.identity` — Two function-value types are identical iff they have the
 **same kind** (raw vs managed — `*func(…)` and `@func(…)` are never identical)
@@ -41,8 +42,8 @@ a variadic signature is never identical to a fixed one, even one taking `*[]T`;
 
 `func.value.smoothing` — A managed `@func(S)` is implicitly convertible to a raw
 `*func(S)` of identical signature — a refcount-neutral **borrow** (the `*func`
-borrows the `@func`'s record, owning nothing; §8.4). The reverse `*func → @func`
-is **never** implicit.
+borrows the `@func`'s record, if it has one, owning nothing; §8.4). The reverse
+`*func → @func` is **never** implicit.
 
 `func.value.nillable` — Both function-value kinds are **nillable for assignment**
 (a nil function value is both words zero; it is the default for a function-value
@@ -69,8 +70,7 @@ ignored. A reference with no function-value destination — a raw interface valu
 such as a `*any` parameter, or `box`'s operand — decays to its default, the managed
 `@func(…)` (`func.lit.inferred-default`), and that value is the source: `take(add)`
 for `take(x *any)` borrows it as a non-addressable value (§11.4
-`iface.construct.value-borrow`; a named function's value carries a null data word,
-so the temporary allocates nothing), and `box(add)` boxes it as an `@(@func(…))`,
+`iface.construct.value-borrow`), and `box(add)` boxes it as an `@(@func(…))`,
 from which an `@any` is built. The dynamic type is the name-less function-value
 type, which no assertion target names (§7.13.14); a named function-value type
 recovers one (`var f Fn = add`, borrowed as `&f`, asserted `.(*Fn)`). `present`'s
@@ -80,8 +80,12 @@ value and is borrowed or boxed as that.
 
 `func.lit.noncapturing` — A function literal `func(P…) R { … }` in expression
 position evaluates to a function value. A **non-capturing** literal (one that
-references no enclosing local) carries a null data word and works in all
-execution modes.
+references no enclosing local) captures nothing and works in all execution modes.
+A **non-capturing function value** — a non-capturing literal's, a function
+reference's (`func.ref.decay`) or a method expression's (§10.11) — depends on no
+statement or frame: it, and any raw copy of it (an `@func` → `*func` borrow, a
+`bit_cast`), stays valid for the rest of the program's run, even after the
+managed value it was copied from is released (§18.7 `mem.raw-uaf`).
 
 `func.lit.inferred-default` — A function literal takes its type from its
 **destination**: the expected type where the literal is a variable initializer,
@@ -228,7 +232,7 @@ boundary** (§10.3 `func.variadic.identity`). (Lowering: Annex B.)
 **mode-transparent**: the same call site dispatches correctly whether the target
 is compiled or interpreted code, in either direction, through the value's call
 shim. This is the mechanism by which compiled and interpreted code call each
-other (Ch.19); a function value carries its own interpreter handle inline.
+other (Ch.19).
 
 > _Implementation-conformance gaps._ The function-value feature has known,
 > tracked backend-specific defects that **do not change the language rules** —

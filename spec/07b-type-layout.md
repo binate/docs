@@ -26,6 +26,11 @@ Each layout fact is classified (§3.1):
   (`type.layout.byte-order`): fixed and documented per target, identical across
   modes. Currently little-endian on every target; `TargetInfo` carries no
   endianness field yet.
+- **unspecified** — the contents of padding bytes (§7.13.3) and the data word of a
+  non-capturing function value (§7.13.9 `type.layout.func-value`): only a
+  reinterpretation of a value's bytes (`bit_cast`) can read them, and a program
+  whose result depends on them is not portable (§2.1 `conf.program`; §21.5
+  `behavior.unspecified`).
 - **backend-private** — concrete type-representation spellings (e.g. LLVM
   `i8*`/`%Struct`), instruction selection, register allocation, calling-convention
   register choices, and binary/debug formats (Annex B).
@@ -221,8 +226,8 @@ has been upcast.
 
 | Offset | Word | Field |
 |--------|------|-------|
-| `0` | 0 | `vtable` — `{dtor, call}` (slot 0 destructor, null for a non-capturing value; slot 1 the callable shim) |
-| `W` | 1 | `data` — capture/context pointer (the managed form reference-counts it; `null` for a non-capturing value) |
+| `0` | 0 | `vtable` — `{dtor, call}` (slot 0 destructor, null when there is nothing to destruct; slot 1 the callable shim) |
+| `W` | 1 | `data` — the context word `call` receives: a capturing value's closure record; unspecified for a non-capturing value (§10.9 `func.lit.noncapturing`). The managed form reference-counts it when it is not null. |
 
 Size `2W`, alignment `W`. This `{vtable, data}` order is the **reverse** of the
 interface value's `{data, vtable}` — a deliberate ABI asymmetry that every mode
