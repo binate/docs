@@ -164,9 +164,9 @@ difference are distinguished:
   latitude. (`panic(msg)`, for one, **aborts with its message in both modes** —
   `builtin.panic`, §15.7, §17.5.) The remaining
   cases are bounded realization limits of the interpreter — its **reflection
-  accessor** for non-built-in packages, and a cap on the **argument count** of a
-  cross-mode function-value call (the general cross-mode dispatch mechanism
-  itself is in place).
+  accessor** for non-built-in packages, and a cap on the **argument count**
+  of an interpreted call of a compiled interface method (the general
+  cross-mode dispatch mechanism itself is in place).
 
 ## 19.6 In-process embedding (a goal)
 

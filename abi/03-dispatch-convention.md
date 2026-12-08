@@ -16,10 +16,12 @@ never types or layout").
 `abi.dispatch.seam` — An indirect call never targets a function's code address
 directly. The caller holds a function value `{vtable, data}`
 (§7.13.9 `type.layout.func-value`), loads `vtable.call` (slot 1; slot 0 is a
-destructor **handle**), and calls it under this chapter's convention. What
-`vtable.call` points at — a compiled function's marshalling shim (§3.4) or a
-VM trampoline (§3.5) — is invisible to the caller; crossing modes costs
-exactly this one indirection.
+destructor **handle**), and calls it under this chapter's convention — unless
+the call's slots (§3.3; an interface call's receiver is one) number more than
+**seven**, when it loads `vtable.call_packed` (slot 2) instead and calls it
+with the slots in an array (§3.5). What either slot points at — a compiled
+function's marshalling shim (§3.4) or a VM trampoline (§3.5) — is invisible to
+the caller; crossing modes costs exactly this one indirection.
 
 ## 3.2 Shim signatures
 
@@ -78,8 +80,10 @@ the stack, per Ch.2's GP rules. Per argument type:
 indirectly, its **defining** translation unit emits a **weak**,
 link-coalescible triple: the per-function marshalling **shim** (the
 `vtable.call` target, which re-marshals slots to the underlying function's
-Ch.2 convention and calls or tail-calls it), a static two-word **vtable**
-`{dtor, call}`, and a static two-word **handle** `{&vtable, data = null}`. A
+Ch.2 convention and calls or tail-calls it) with its **packed shim** (the
+`vtable.call_packed` target, which loads the slots from an array and calls the
+shim; §3.5), a static three-word **vtable** `{dtor, call, call_packed}`, and a
+static two-word **handle** `{&vtable, data = null}`. A
 *referencing* translation unit may additionally emit its own weak copy where
 it can synthesize the signature (the LLVM backend does; the native backends
 instead resolve cross-unit references against the defining unit's emission —
@@ -87,13 +91,14 @@ per-referencing-unit emission of every symbol kind is not safe under Mach-O
 strict-symbol semantics). The handle's symbol,
 `__handle.<mangled>` (§5.5), is the **cross-producer contract name** — every
 backend emits the identical symbol so references coalesce to one definition.
-The shim and vtable symbols are backend-internal and deliberately not
-harmonized across backends.
+The shim, packed-shim and vtable symbols are backend-internal and
+deliberately not harmonized across backends.
 
 An interface vtable's method slots hold exactly these **handles** — a method
 slot is a pointer to a `{vtable, data}` block, never a raw code address — so
 interface dispatch is: load slot → treat as function value → call
-`handle.vtable.call(handle.data, receiver, …)` under §3.2. Vtable slots are
+`handle.vtable.call(handle.data, receiver, …)` under §3.2 (past seven slots,
+`handle.vtable.call_packed` under §3.5). Vtable slots are
 one word wide; slot 0 of an impl vtable holds the receiver-type destructor
 handle, and the interface-value `any` block carries the concrete type's
 TypeInfo pointer (language spec §7.13.8, §7.13.14).
@@ -101,35 +106,42 @@ TypeInfo pointer (language spec §7.13.8, §7.13.14).
 ## 3.5 Crossing into the interpreter, and out
 
 `abi.dispatch.cross-mode` — A VM (interpreted) function's function value has
-the same `{vtable, data}` shape; its `vtable.call` slot holds one of exactly
-**three universal trampolines** — `TrampolineScalar` (one-word scalar/void
-result), `TrampolineScalar64` (bare 64-bit scalar result on ILP32),
-`TrampolineAggregate` (retbuf result) — and its data word points at a
-**tagged** VM closure record (first word: a data-kind tag). The trampolines
-are the only functions whose vtable call slot is the function itself rather
-than a shim (their data parameter *is* the closure record); their identities
-are load-bearing, shared by all producers.
+the same `{vtable, data}` shape; its data word points at a **tagged** VM closure
+record (first word: a data-kind tag). Its `vtable.call` slot holds one of three
+**universal trampolines** — `TrampolineScalar` (one-word scalar/void result),
+`TrampolineScalar64` (bare 64-bit scalar result on ILP32),
+`TrampolineAggregate` (retbuf result) — and its `vtable.call_packed` slot holds
+the fourth, `TrampolinePacked`. The trampolines are the only functions whose
+vtable slots hold the function itself rather than a shim (their data parameter
+*is* the closure record); their identities are load-bearing, shared by all
+producers.
 
-In the other direction, bytecode reaches compiled code exclusively through
-three fixed-shape primitives declared in `pkg/builtins/rt` and lowered by the
-compiler to plain indirect calls — `_call_shim_scalar`, `_call_shim_scalar64`,
-`_call_shim_aggregate` — each carrying the shim address, the data (and retbuf)
-words, and a fixed bank of **seven** integer argument slots. There is no
-dynamic call-frame construction (no libffi, no runtime code generation);
-consequently a cross-mode indirect call is limited to seven argument slots,
-enforced loudly. The language spec records this as a bounded realization
-limit of the interpreter (§19.5), not a language rule.
+The **packed** entry, `vtable.call_packed`, has one signature for every
+function value: `int64(data, args, count, retbuf, 0, 0, 0, 0)` — `args` the
+address of an array of `count` slots encoded per §3.3, `retbuf` the result
+buffer (§3.2) or 0 for a scalar/void result, then four zero words, so that the
+entry takes `data` and seven words like the scalar shape. A scalar result
+returns as its bit image in the low bits of the 64-bit result; an aggregate
+result is written through `retbuf`. A compiled function's packed entry is its
+packed shim (§3.4), which loads the slots and calls its shim; a VM function's
+is `TrampolinePacked`, which copies them into the callee's argument slots.
+Compiled code calls `call_packed` exactly when a call's slots number more than
+seven (§3.1). Bytecode reaches a compiled function value or interface method
+always through `call_packed`, by the `pkg/builtins/rt` primitive
+`_call_shim_scalar64`, which the compiler lowers to a plain indirect call.
+There is no dynamic call-frame construction (no libffi, no runtime code
+generation). A bytecode call of a compiled interface method stages the
+receiver and the slots in a 64-word buffer, so it carries at most 63 argument
+slots and stops loudly past that; every other cross-mode indirect call carries
+any number.
 
-> _Note._ Trampolines read only the first *NumParams* of the seven slot
-> registers; trailing registers are uninitialized but unread (the same
+> _Note._ The `call` trampolines read only the first *NumParams* of the seven
+> slot registers; trailing registers are uninitialized but unread (the same
 > soundness argument as C variadics). Before dispatching outward the VM
 > substitutes any interface-argument vtable word that is a VM index with the
-> impl's native handle vtable, and `TrampolineAggregate` performs the same
-> substitution on the result copy, so compiled code never sees a VM index.
-
-> _Note._ Like the seven-slot argument bank, the cross-mode **result** copy
-> is bounded: the VM's aggregate trampoline rejects (loudly) a result image
-> wider than 64 bytes.
+> impl's native handle vtable, and `TrampolineAggregate` and `TrampolinePacked`
+> perform the same substitution on the result copy, so compiled code never sees
+> a VM index.
 
 ## 3.6 Closure environments
 
