@@ -179,8 +179,8 @@ owns; a raw slice borrows.
 meaning in the universe scope (for example `int`, `bool`, `char`, `byte`).
 Predeclared names are ordinary identifiers lexically (they are not keywords;
 §5.6) and may be shadowed. (`true`, `false`, and `nil` denote constant values
-but are reserved *keywords*, not predeclared names; `iota` is meaningful only
-inside a grouped `const` block and is not a universe binding — §9.1.)
+but are reserved *keywords*, not predeclared names; `iota` denotes a spec's
+index only inside a grouped `const` block and is not a universe binding — §9.1.)
 
 ## 3.4 Interface, dispatch, and generic terms
 

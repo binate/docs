@@ -56,8 +56,10 @@ identifier    = letter { letter | digit } ;
 (*  Types:     int  uint  int8  int16  int32  int64
                uint8  uint16  uint32  uint64  bool  byte  char  any
                float32  float64
-    Constant:  iota   (significant only inside a grouped const block)
     Functions: panic                                                     *)
+
+(* iota is neither reserved nor predeclared: a grouped const block binds it
+   in each of its specs' types and expressions (§9.1 decl.const.iota).    *)
 
 (* --- Integer literals --- *)
 (* A "0"-prefixed run of digits (e.g. 0123) is not a decimal literal; the
@@ -179,7 +181,7 @@ VarDecl       = "var" VarSpec
 VarSpec       = identifier Type [ "=" Expression ]
               | identifier "=" Expression ;              (* type inferred *)
 
-(* --- Constant declarations (a grouped block predeclares iota) --- *)
+(* --- Constant declarations (a grouped const block binds iota) --- *)
 
 ConstDecl     = "const" ConstSpec
               | "const" "(" { ConstSpec ";" } ")" ;

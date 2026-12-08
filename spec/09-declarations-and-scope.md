@@ -32,10 +32,27 @@ of a non-scalar value is expressed with a `readonly` variable instead (§9.4).
 
 `decl.const.iota` — Within a grouped `const ( … )` block, **`iota`** is the
 zero-based index of the current `ConstSpec`, starting at 0 and incrementing by
-one per spec. It is the basis of the enumeration idiom (Ch.12). `iota` is
-recognized **only** inside a grouped const block; referencing it anywhere else
-(including a single non-grouped `const X = iota`) is an `undefined: iota` error.
-It is not a universe-scope binding.
+one per spec. It is the basis of the enumeration idiom (Ch.12). A grouped
+`const` block binds `iota` for each of its specs, as if the spec's type and
+expression — the ones it writes or, for a bare member, the ones it repeats —
+were in a block of their own, nested in the scope the group is declared in,
+that declares `iota` as the spec's index. The scope rules of §9.5 then apply:
+`iota` denotes the index throughout the type and expression, in a function
+literal there too, however deeply nested, except within the scope of a
+declaration named `iota` written in such a function literal (a grouped `const`
+block written there binds its own for its specs); a declaration in a scope
+around the group — the scope the group is declared in or one enclosing it, a
+file's imports, the package — does not hide it. Code outside the spec, such as
+a generic's declaration, is not in that block: `iota` there keeps its own
+meaning even when the spec instantiates the generic. A non-grouped `const`
+declaration binds no `iota`, so `iota` in one written in such a function
+literal is the enclosing spec's index, like any other use there. A bare member
+belongs only in a grouped `const` block: a non-grouped `const` declaration
+with no expression is an error, wherever it is written. Outside every grouped
+`const` block `iota` has no predeclared meaning: a use there (a single
+non-grouped `const X = iota` at package scope or in a function body, for
+example) is an `undefined: iota` error unless a declaration named `iota` is in
+scope. It is not a universe-scope binding.
 
 `decl.const.acyclic` _(Constraint)_ — A constant's value may not depend on the
 constant itself. It depends on the value of each constant its initializer names
@@ -228,8 +245,8 @@ named `_`: a method exists to be called by name, or to fill a method set.
   interface `any` (Ch.7), and the predeclared function `panic` (§15.7) — all of
   which may be shadowed by an inner declaration. (The constant
   keywords `true`/`false`/`nil` and the builtin-operation keywords such as
-  `make`/`len` are reserved, not shadowable; and `iota` is recognized only inside
-  a grouped const block, not a universe binding; §9.1.)
+  `make`/`len` are reserved, not shadowable; and `iota` denotes a spec's index
+  only inside a grouped const block, and is not a universe binding; §9.1.)
 - **package** — the names declared at the top level of a package, visible
   throughout the package's `.bn` files; a name the `.bni` declares is visible in
   the `.bni` too and is exported, while one only a `.bn` declares is not visible
