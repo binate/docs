@@ -47,10 +47,12 @@ a generic's declaration, is not in that block: `iota` there keeps its own
 meaning even when the spec instantiates the generic. A non-grouped `const`
 declaration binds no `iota`, so `iota` in one written in such a function
 literal is the enclosing spec's index, like any other use there. A bare member
-belongs only in a grouped `const` block: a non-grouped `const` declaration
-with no expression is an error, wherever it is written. Outside every grouped
-`const` block `iota` has no predeclared meaning: a use there (a single
-non-grouped `const X = iota` at package scope or in a function body, for
+belongs only in a grouped `const` block, after a spec with an expression for it
+to repeat: a non-grouped `const` declaration with no expression is an error,
+wherever it is written, and so is a grouped block's first spec with no
+expression, which leaves the bare members after it nothing to repeat. Outside
+every grouped `const` block `iota` has no predeclared meaning: a use there (a
+single non-grouped `const X = iota` at package scope or in a function body, for
 example) is an `undefined: iota` error unless a declaration named `iota` is in
 scope. It is not a universe-scope binding.
 
