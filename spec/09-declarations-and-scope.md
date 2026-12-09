@@ -65,11 +65,15 @@ for `func f(x int) [3]int`, is 3, as is
 `const K = len(pick(func() int { return K }))`, while `const K = len([K]int{})`
 depends on K through its head's length, and
 `const K = len(h(func() int { var a [K]int; return 0 }).arr)` through a type its
-operand writes. A constant
+operand writes. A constant's declared type is the type its spec writes after
+its name or, for a bare member, the one it repeats (`decl.const.iota`); its
+value also depends on what that type depends on (§9.2
+`decl.var.type-acyclic`). A constant
 whose value depends on itself, directly or through other declarations, is an
 error ("constant definition cycle"): `const A = B` with `const B = A`;
 `const K = len([K]int{})`; `const K = len(D)` with `var D = S{k: K}.a`, whose
-initializer spells no type at its head.
+initializer spells no type at its head; `const A W[[A]int8] = 3`, for
+`type W[T any] int8`, through an array length its declared type writes.
 
 `decl.const.redeclare` _(Constraint)_ — Declaring with `const` a name already
 declared in the **same** block scope — a parameter, an earlier declaration of the
