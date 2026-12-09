@@ -189,7 +189,14 @@ value whose signature is `M`'s signature **minus** the receiver, which is
 captured at the selector site. Its type is a raw `*func(args…) results` (even when
 the captured receiver is managed), correspondingly **variadic** when `M` is
 variadic (§10.3). The receiver base is the type **as written** (a named-distinct
-type uses its own method set; §7.3).
+type uses its own method set; §7.3). An **interface value** `x` (`*I` or `@I`, a
+`readonly` handle of either, or a pointer to one; §11.2) has a method value for
+each method of `I`, its own or inherited (§11.6), of the signature `I` declares.
+In a generic body, a value `x` of a **type parameter** `T` has a method value for
+each method of `T`'s constraint, of the constraint's signature with `Self` read as
+`T`, as the call through the constraint has (§12.3 `gen.mono.constraint-call`);
+each instance's method value takes the method the type argument's `impl` binds,
+never a same-named field.
 
 `func.method-value.receiver` _(Constraint)_ — A method value binds its receiver
 exactly as the call `x.M()` would (§10.5): `x.M` is legal iff `x.M()` is, as far
@@ -197,8 +204,10 @@ as the receiver goes. A `*T`- or `*readonly T`-receiver method value of a value
 `x` captures `&x`, so `x` must be **addressable** (`mk().M` is rejected — a call
 result has no storage); a value or a raw `*T` never binds an `@T`-receiver method
 (it would fabricate a reference count); a read-only **object** binds only a
-read-only-receiver method (`func.method.object-const`); and the receiver is looked
-through one pointer level only (`func.method.auto-deref`).
+read-only-receiver method (`func.method.object-const`); the receiver is looked
+through one pointer level only (`func.method.auto-deref`); and a method whose
+signature uses `Self` has no method value through an interface value, which cannot
+call it (§11.9 `iface.self.object-safety`).
 
 `func.method-value.capture` — The receiver is captured in the form `M` declares,
 bridging `x`'s shape to `M`'s receiver shape: a value receiver captures a copy; a
@@ -209,7 +218,13 @@ closure record, under `func.closure.allocation`: the record lives until the
 enclosing frame ends (for the rest of the program when evaluated directly in a
 package-level variable initializer), and evaluating the same selector again in
 that frame re-captures the receiver into it, for every value the selector has
-produced there.
+produced there. An interface value is captured as it is: a raw `*I` is borrowed
+(the method value sees what it points to when called, and must not outlive it), a
+managed `@I` is held by a reference of the record's own, and a pointer to an
+interface value is read when the selector is evaluated. Calling the method value
+dispatches `M` through the captured value (§11.11 `iface.dispatch`), so through a
+nil interface value it is the call that aborts (`iface.dispatch.nil`), not the
+selector.
 
 ## 10.12 Equality, indirect calls, and dual-mode dispatch
 
