@@ -363,6 +363,13 @@ risk). The additional conversions `unsafe_cast` permits over `cast` are:
   explicit raw→managed escape the implicit set forbids (§8.4). (The slice and
   function-value reverses `*[]T → @[]T` / `*func → @func` are **not** included —
   they are under-determined constructions, not reinterpretations; §8.4.)
+- **Raw interface value → managed interface value** — `*I → @I`, and `*I → @J` for
+  `J` an interface `I` extends or `any`: the interface analogue of `*T → @T`. It
+  asserts that the value's data word carries a valid management header (§7.13.7);
+  the result is the source relabeled, its vtable substituted as for the widening
+  `@I → @J` (§8.1 case 7). Where the source or the target is an interface value
+  of a **named** type, it converts only within its own interface (`*I → @I`), as
+  `cast` widens no named interface value (§7.3 `type.named.assignability`).
 - **Unchecked interface narrowing to a concrete type** — from an interface value
   `x` (`@I` / `*I`), `unsafe_cast` recovers what the **checked** type assertion
   `x.(K T)` would (§11.12 `iface.assert`), **without** its runtime type check: a
@@ -375,7 +382,7 @@ risk). The additional conversions `unsafe_cast` permits over `cast` are:
   struct, a function type, or a pointer to one of those — is a compile-time error.
   The assertion verifies the dynamic type and panics on a miss; `unsafe_cast`
   performs no check and is **undefined** if the dynamic type is not `T` (Ch.21). Recovering a narrower or an unrelated **interface** from an
-  interface value (`@I → @J`, `*I → *J`, `@I → *J`) is **not** an `unsafe_cast`
+  interface value (`@I → @J`, `*I → *J`, `@I → *J`, `*I → @J`) is **not** an `unsafe_cast`
   conversion: the result's vtable is the dynamic type's table for `J` (§7.13.8),
   which the source value does not carry and only the runtime lookup of the checked
   assertion `x.(J)` finds. It is a compile-time error, including where it arises
