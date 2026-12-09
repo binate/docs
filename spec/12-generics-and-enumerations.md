@@ -168,7 +168,11 @@ arguments are different). There is **no run-time generic dispatch** — a generi
 body is specialized per instantiation.
 
 `gen.mono.constraint-call` — A call **through a constraint** in a generic body
-(`t.M(…)` where `t : T` and `T`'s constraint declares `M`) is type-checked
+(`t.M(…)` where `t : T` and `T`'s constraint declares `M`; or `t` is a raw or
+managed pointer to `T`, which the call looks through as through a pointer to a
+named type, §10.6 `func.method.auto-deref`, so that it is `(*t).M(…)` — but not a
+value of a named pointer type over `T`, which has only its own methods, §7.3
+`type.named.methods-not-inherited`) is type-checked
 against the **constraint interface's** abstract signature at body-check time, and
 lowered at instantiation time to a **direct call** to the concrete method named
 by the type argument's `impl` — **no vtable, no indirection** (unlike interface
