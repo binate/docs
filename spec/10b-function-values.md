@@ -27,9 +27,12 @@ usable type — the `*`/`@` prefix is mandatory (paralleling `*[]T`/`@[]T` and
 `*Iface`/`@Iface`).
 
 `func.value.repr` — A function value of either kind is **two words**
-`{vtable, data}` (§7.13 `type.layout.func-value`): the vtable is a `{dtor, call}`
-record (slot 0 destructor — null when nothing to destruct; slot 1 the call
-shim), and the data word is the context the call shim receives — for a capturing
+`{vtable, data}` (§7.13 `type.layout.func-value`): the vtable is a
+`{dtor, call, call_packed}` record (slot 0 destructor — null when nothing to
+destruct; slot 1 the call shim; slot 2 the same call taking its argument slots
+from an array, the entry for a call of more than seven slots and for the
+bytecode interpreter's calls of compiled code), and the data word is the
+context the call shim receives — for a capturing
 value its closure record; for a non-capturing value it is unspecified. The
 concrete shim/trampoline mechanics are in Annex B.
 

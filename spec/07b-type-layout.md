@@ -226,7 +226,7 @@ has been upcast.
 
 | Offset | Word | Field |
 |--------|------|-------|
-| `0` | 0 | `vtable` — `{dtor, call}` (slot 0 destructor, null when there is nothing to destruct; slot 1 the callable shim) |
+| `0` | 0 | `vtable` — `{dtor, call, call_packed}` (slot 0 destructor, null when there is nothing to destruct; slot 1 the callable shim; slot 2 the same call taking its argument slots from an array, the entry for a call of more than seven slots and for the bytecode interpreter's calls of compiled code — ABI specification §3.1 `abi.dispatch.seam`, §3.5 `abi.dispatch.cross-mode`) |
 | `W` | 1 | `data` — the context word `call` receives: a capturing value's closure record; unspecified for a non-capturing value (§10.9 `func.lit.noncapturing`). The managed form reference-counts it when it is not null. |
 
 Size `2W`, alignment `W`. This `{vtable, data}` order is the **reverse** of the
