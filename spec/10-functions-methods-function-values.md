@@ -45,6 +45,19 @@ type. For a method, the receiver is the first parameter of its signature. This
 same identity is shared by named function types and function *value* types
 (§10.8).
 
+`func.result.acyclic` _(Constraint)_ — A function's or method's result type may
+not depend on itself. It depends, as any type does (§9.2
+`decl.var.type-acyclic`), on what the value of each array length written within
+it needs: for a `len(e)` whose operand is a call, the result of the function or
+method called. A result type that depends on itself, directly or through other
+functions' result types, is an error ("result type cycle"):
+`func F() [len(F())]int`; `func G[T any]() [len(G[int]())]T`;
+`func (r R) M() [len(V.M())]int8` for `var V R`. A call of the function within a
+function literal passed at the head is not one the length needs:
+`func F() [len(pick(func() int { _ = F(); return 0 }))]int` takes pick's result.
+A cycle through a constant is the constant's (§9.1 `decl.const.acyclic`):
+`func F() [K]int` with `const K = len(F())`.
+
 `func.decl.bni-match` — A free function declared in both a package's `.bni`
 interface file and its `.bn` implementation must agree in parameter and result
 counts and types; a mismatch is an error (Ch.16). The `.bni` carries only the

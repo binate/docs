@@ -226,7 +226,10 @@ out-of-range index is **undefined** (Ch.21), not a trap. Its result is
 stored to, incremented, addressed, or used as a field or method base, the
 bounds check skipped as for a read. (Unlike `len`, `unsafe_index` accepts a raw
 pointer; also unlike `len`, it does not peel a named-distinct collection type —
-only an alias.)
+only an alias or a `readonly` wrapper.) A `readonly` collection is taken as `c[i]`
+takes it: the element of a `readonly` array is read-only (`readonly T`, §7.5
+`type.array.index-slice`), while a `readonly` slice or pointer is a read-only
+handle whose elements keep their own type (§7.11 `type.readonly.surface`).
 
 ## 15.7 Predeclared function: `panic`
 
