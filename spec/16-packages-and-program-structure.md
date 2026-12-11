@@ -305,9 +305,16 @@ such a conflict: a repeated `expose "P"` is idempotent (it re-exports nothing ne
 and initialized before A, exactly as an `import` edge would (Ch.17). `expose`
 and `import` edges share one import graph, so a cycle involving an `expose` is
 rejected by the acyclicity constraint (§16.6, `pkg.acyclic`). A **pure forwarder
-emits no code, no storage, and no initializer**: importing A only adds the
-dependency edge to P, and every `A.X` resolves to P's entity, so the forwarder
-has no runtime footprint of its own.
+has no initializer and defines none of the members it exposes**: A's edge makes P
+part of the program and every `A.X` resolves to P's entity, so a program that
+reaches P only through A uses P's own entities, initializer and impls. What a
+pure forwarder does emit is what any package emits: its `__Package()` accessor
+and reflection descriptor (`pkg.package-accessor`), which describe none of the
+exposed members (`pkg.expose.reflect`), and its share of the satisfaction
+registry (§7.13.14 `type.layout.satisfaction`, whose layout is informative): its
+part of the registry's search structure and, as any package that reaches an
+interface may, a weak copy of the token that stands for that interface in the
+registry's `(dynamic-type, J)` keys, which the link coalesces.
 
 `pkg.expose.reflect` — An exposed member is reflected under its **home
 package**: `A.X` is described by P's reflection descriptor entry for `X`
