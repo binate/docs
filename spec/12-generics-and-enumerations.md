@@ -238,14 +238,21 @@ interface's method signatures and the interfaces it extends, a generic alias's
 target — can need an instantiation it names worked out first, and that one
 another, and so on: `S0[int]` holding an `S1[int]` by value needs the fields of
 `S1[int]`, and the signature of `G0[int]`, for
-`func G0[T any]() [len(G1[T]())]T`, needs that of `G1[int]`. An implementation
-may bound the length of such a chain of instantiations, each named in the fields,
-the signature, a method's signature, an interface extended or the alias target of
-the one before. The chain counts an instantiation whose type arguments contain
-type parameters, as a generic declaration's own fields and signatures name it
-(`S1[T]` in `type S0[T any] struct { s S1[T] }`), except as the element type of a
-raw or managed pointer. The bound is implementation-defined and at least 128
-(§21.4). It is not a bound on the shortest chain (`gen.mono.instances`): which
+`func G0[T any]() [len(G1[T]())]T`, needs that of `G1[int]`. The chain can run
+through other declarations worked out in between: a variable, constant, type or
+function named there whose type, value or result type names the next
+instantiation (`func G[T any]() [len(X)]T` with `var X [len(H[int]())]int`).
+An implementation may bound the length of such a chain of instantiations, each
+named in the fields, the signature, a method's signature, an interface extended or
+the alias target of the one before, or in a declaration worked out between them,
+which counts as nothing. The chain starts at an instantiation written in the
+program, or at a generic declaration, checked with its type parameters as its
+arguments; either counts as one. It counts an instantiation whose type arguments
+contain type parameters, as a generic declaration's own fields and signatures
+name it (`S1[T]` in `type S0[T any] struct { s S1[T] }`), except an instantiation
+of a generic type other than an interface as the element type of a raw or managed
+pointer. The bound is implementation-defined and at least 128 (§21.4). It is not
+a bound on the shortest chain (`gen.mono.instances`): which
 instantiation is worked out inside which can depend on the order of the
 declarations and uses that name them, so a program with a longer chain may be
 accepted in one order and rejected in another, even though a shorter chain
