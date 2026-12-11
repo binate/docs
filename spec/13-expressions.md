@@ -392,12 +392,14 @@ omitted trailing positions are zero (`[3]int{7}` → `{7, 0, 0}`; `[N]T{}` is
 all-zero).
 
 `expr.composite.array.indexed` — An array literal may set positions **by
-index**: `[N]T{i: v}` places `v` at index `i` (a constant in `[0, N)`); positions
-not named are zero (`[5]int{1: 10, 3: 30}` → `{0, 10, 0, 30, 0}`). Keyed and
-positional elements within one literal are not mixed.
+index**: `[N]T{i: v}` places `v` at index `i` (a constant in `[0, N)`); an element
+without an index takes the index after the element before it (the first, 0), so
+the two forms mix. Positions not named are zero, and no index is taken twice:
+`[5]int{1: 10, 3: 30}` → `{0, 10, 0, 30, 0}`, `[5]int{2: 7, 8}` → `{0, 0, 7, 8, 0}`.
 
-`expr.composite.array.inferred-len` — `[...]T{…}` infers the array length from
-the number of elements: `[...]int{1, 2, 3}` has type `[3]int`.
+`expr.composite.array.inferred-len` — `[...]T{…}` infers the array length as the
+highest index its elements take, plus one (0 for `[...]T{}`): `[...]int{1, 2, 3}`
+has type `[3]int`, and `[...]int{5: 1}` type `[6]int`.
 
 `expr.composite.slice` — A managed-slice literal `@[]T{…}` builds a fresh
 managed-slice (a new backing, reference count 1; managed elements are retained).
@@ -410,6 +412,13 @@ for a local `[N]T` array, so the view stays valid for the whole scope. A string
 literal has natural type `[N]readonly char` and **default type** `@[]readonly char` (a
 managed-slice view); it is also assignable to the other char array/slice targets —
 `@[]char`, `*[]readonly char`, `[N]char`, and `[N]readonly char` (§6.6, §8.1).
+
+`expr.composite.slice.indexed` — A slice literal's elements take indices as an
+array literal's do (`expr.composite.array.indexed`), with no length to bound
+them: the literal's length is the highest index plus one, an `int` value, and its
+backing, that many elements, must fit the target as an array of them does
+(§7.13.1 `type.layout.max-size`). Positions not named are zero: `@[]int{2: 5}` is
+`{0, 0, 5}`, of length 3, and `*[]readonly int{3: 5, 6}` is `{0, 0, 0, 5, 6}`.
 
 `expr.composite.generic` — A composite-literal head may be a **generic
 instantiation**: `List[int]{…}`, `Pair[int, S]{first: …, second: …}` (§12). The
@@ -461,22 +470,6 @@ method value copies, or the initializer a field or element read comes from.
 `q = &P{…}`, `return &P{…}`, `s.h = P{…}.Name`, `q = S{p: &P{…}}.p` and, at
 package level, `var g = &P{…}` are rejected. An address passed to a call is not stored by this rule; one the call
 hands back is valid only while the literal is.
-> _Open / known defects (composite literals)._ Several composite-literal features
-> in the design are not correctly implemented and are flagged here pending fixes:
-> - **Indexed array literals** `[N]T{ i: v }` (e.g. `[5]int{1: 10, 3: 30}`) are
->   **silently miscompiled** — the index keys are ignored and the values are
->   stored positionally (`{10, 30, 0, 0, 0}` instead of `{0, 10, 0, 30, 0}`).
->   (`expr.composite.array.indexed`, MAJOR; Annex C.)
-> - **Inferred-length** `[...]T{…}` is **not implemented** (rejected as a
->   non-constant array length), though the design includes it
->   (`expr.composite.array.inferred-len`; Annex C).
-> - **Positional struct elements are not assignability-checked** — a positional
->   struct-literal value is type-checked for well-formedness but **not** verified
->   to be assignable to its field's type, so `expr.composite.struct`'s "each value
->   must be assignable to its field" is unenforced for positional elements (it
->   **is** enforced for keyed elements). (`expr.composite.struct.positional-unchecked`,
->   MINOR; Annex C.) Over-count — more positional values than the struct
->   has fields — **is** rejected.
 
 ## 13.11 Grammar disambiguation
 

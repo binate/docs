@@ -234,10 +234,6 @@ defined-in-intent, defective-in-realization) include:
 - **Tagless-`switch` case expressions are not type-checked** to be boolean (a
   non-boolean `case` is wrongly accepted); the intended rule is boolean cases
   (§14.10 `stmt.switch.tagless-bool`).
-- **Composite-literal defects**: indexed array-literal elements silently
-  miscompiled; inferred-length `[...]T{}` unimplemented; positional struct
-  elements not **assignability**-checked (§13.10). (Array and struct **over-count**
-  — more elements than the length / field count — is now **rejected**.)
 - `==`/`!=` on **struct/array** values rejected ("not yet implemented") though the
   intended rule is element-wise comparison (§13.6 `expr.compare.aggregate`). (Slices,
   interface values, and function values are **by design** never comparable — a
