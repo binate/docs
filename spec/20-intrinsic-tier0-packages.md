@@ -159,28 +159,54 @@ enumerate the manifest once the review fixes it.
 > _Draft — incomplete. The shape below is Stable; richer type metadata is a later
 > phase._
 
-`pkg0.reflect.surface` — `pkg/builtins/reflect` is **interface-only** (it has no
-`.bn` body and, today, no exported functions of its own). It exposes a compiled
-package's reflective metadata through three types:
+`pkg0.reflect.surface` — `pkg/builtins/reflect` exposes a package's reflective
+metadata through these types; its two functions, `TypeOf` and `DataOf` (below),
+are compiler intrinsics — a direct call expanded in place, with `.bn` bodies for
+one that is not (through a function value, or by name under the VM):
 
 ```
-type Package      struct { Name *[]readonly char; Functions *[]@FunctionInfo; Globals *[]@GlobalInfo }
+type Package      struct { Name *[]readonly char; Functions *[]@FunctionInfo;
+                           Globals *[]@GlobalInfo; Vtables *[]@VtableInfo;
+                           SatEntries *[]@SatEntryInfo; IfaceIds *[]@IfaceIdInfo }
 type FunctionInfo struct { Pkg @Package; Name *[]readonly char; Value *uint8;
                            RetbufSize int; ParamSlots int; Sig *[]readonly char }
 type GlobalInfo   struct { Name *[]readonly char; Addr *uint8 }
+type VtableInfo   struct { Name *[]readonly char; Addr *uint8; ShimAddr *uint8;
+                           SlotCount int }
+type SatEntryInfo struct { Type *uint8; Iface *uint8; Vtable *uint8;
+                           TypeSym *[]readonly char; IfaceSym *[]readonly char }
+type IfaceIdInfo  struct { Name *[]readonly char; Addr *uint8 }
 ```
 
 `Package.Name` is the package's **full import path** (not the last segment).
-`Functions` lists one `FunctionInfo` per `.bni`-exported **non-extern** function
-in declaration order, **followed by** the package's own synthesized `__Package`
-accessor as the last entry (so a package is reflectable through its own table).
+`Functions` lists one `FunctionInfo` per `.bni`-exported function or method that
+has a body here — an extern whose body is linked assembly included, a C or
+imported one not — and per struct destructor and copy the package generates (in
+`pkg/builtins/lang`, per primitive method too), **followed by** the package's own
+synthesized `__Package` accessor as the last entry (so a package is reflectable
+through its own table).
 `Globals` lists one `GlobalInfo` per `.bni`-exported package-level `var`.
 `FunctionInfo` carries **no** structured type information — only scalars plus the
 **fully-qualified** name and an **opaque** mangled signature string (`Sig`), which
 no consumer parses; `Value` points at the function-value handle, and `RetbufSize`
 is the load-bearing scalar-vs-aggregate return discriminator — the aggregate
 retbuf byte size (0 for a scalar/void return). `GlobalInfo.Addr`
-is the global's raw storage cell.
+is the global's raw storage cell. `Vtables` lists one `VtableInfo` per
+**non-generic** `impl` the package compiles: the vtable's mangled name, its
+address, the address of a parallel vtable whose slots hold the methods'
+function-value handles (`ShimAddr`), and its slot count. `SatEntries` lists one
+`SatEntryInfo` per satisfaction entry the package emits (§7.13.14
+`type.layout.satisfaction`): the concrete type's `TypeInfo`, the interface's
+identity token, the sub-vtable an assertion installs, and the symbol names of the
+first two. `IfaceIds` lists one `IfaceIdInfo` per interface the package's code
+asserts to: the symbol name and address of its identity token. A table with
+nothing to list is empty.
+
+`TypeOf(x *any) *TypeInfo` returns the **canonical** `TypeInfo` record of the
+value boxed in `x` (§7.13.14 `type.layout.typeinfo`), nil for a nil interface
+value, and `DataOf(x *any) *uint8` the address of the boxed value. The types
+`TypeInfo` and `FieldInfo` are laid over that record and its field entries, and
+the constants `KIND_OTHER` … `KIND_FUNC` are its pinned KIND values.
 
 `pkg0.reflect.accessor` — The compiler emits, for **every** compiled package, one
 **immortal static-managed** `Package` descriptor (its management header carries
@@ -197,27 +223,29 @@ that returns it. The accessor is **not** declared in any `.bni`; the compiler
 **language-level contract** that every backend (general code generator and direct
 native back-ends) **and** the interpreter encode identically (§7.13, §19.3).
 
-`pkg0.reflect.scope` _(Draft)_ — What is introspectable **today** is exactly the
-**function** and **global** binding tables above (the surface whose primary
-consumer is **dual-mode interop**, not user-facing reflection). **Not** yet
-present: types, fields, methods, impls, consts, and imports — richer **type
-metadata** (a `TypeInfo` surface) is a **later phase**, and its opt-in granularity
-(per-build flag, per-package, per-type, or always-on) is an **open** design
-question. When that surface lands it will be backed by the §7.13.14
-`type.layout.typeinfo` record — the same RTTI `TypeInfo` (a box's canonical one)
-that type assertions compare (§11.12 `iface.rtti`) — rather than a separate
-metadata store. Pure-C **extern**
-functions are **not** introspectable (the descriptor emitter skips them).
+`pkg0.reflect.scope` _(Draft)_ — A package's descriptor holds **binding tables**
+whose primary consumer is **dual-mode interop**, not user-facing reflection. A
+value's type is introspectable through the `TypeInfo` record `TypeOf` returns —
+its name, KIND, size, field table and element (§7.13.14) — the same RTTI record
+type assertions compare (§11.12 `iface.rtti`), not a separate metadata store, and
+the first installment of the **type-metadata** surface. **Not** yet present: a
+type's method set, consts, imports, and a package's list of its own types; the
+opt-in granularity of richer type metadata (per-build flag, per-package, per-type,
+or always-on) is an **open** design question. Pure-C **extern** functions are
+**not** introspectable (the descriptor emitter skips them).
 
-`pkg0.reflect.vm-gap` — Under the **bytecode VM**, the `__Package()` accessor is
-reached only for a small fixed set of **built-in** packages (bound through
-hardcoded externs); a user or standard-library package compiled to bytecode has
-**no** native `__Package` symbol, so its `__Package()` is currently unavailable
-under the interpreter. This is a **tracked, deferred** interpreter-backend defect
-(Annex C): the conformance tests that pin `__Package().Name` ==
-import path pass on the **compiled** modes and are **xfailed** on the VM modes.
-The proper fix emits each package's `__Package()` and its descriptor as **bytecode**
-(the VM equivalent of the compiled descriptor) rather than as hardcoded externs.
+`pkg0.reflect.vm-gap` — Under the **bytecode VM**, a package run as bytecode gets
+a bytecode `__Package()` accessor, returning a descriptor laid out by the same
+builder the compiled modes lower, so the layout agrees (`pkg0.reflect.accessor`),
+in memory the VM owns — released when the VM is torn down, not immortal. Its
+`Name`, `Functions` and `Globals` are filled as a compiled package's are — each
+function's `Value` the VM's function-value handle, each global's `Addr` its
+storage, and no extern listed, one whose body is linked assembly included —
+while its `Vtables` rows carry each vtable's name and slot count but no addresses
+(a bytecode impl has no native vtable array; the VM dispatches its interface
+values through its own table, by name), and its `SatEntries` and `IfaceIds` are
+empty: the VM answers its own program's interface assertions from its own
+satisfaction registry.
 
 ## 20.4 `pkg/builtins/testing` — testing support
 

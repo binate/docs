@@ -353,7 +353,5 @@ import cycle is a compile error (a message of the form `import cycle: <path>`).
 that returns the package's reflection descriptor (Ch.20). (The `main` package and
 program entry are Ch.17.)
 
-> _Implementation note._ The `__Package()` accessor is currently emitted only as a
-> native function, so the bytecode VM cannot reach it for user/standard-library
-> packages (it works for the built-in packages); the reflection descriptor it
-> returns is otherwise mode-agnostic (Annex C).
+> _Implementation note._ Under the bytecode VM the accessor is bytecode, and the
+> descriptor it returns lives in memory the VM owns (§20.3 `pkg0.reflect.vm-gap`).
