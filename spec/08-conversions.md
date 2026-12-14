@@ -323,6 +323,13 @@ a container (`@[]int32 → @[]float32`) is likewise a single **flat** `bit_cast`
 proximal sizes are equal — both are 4-word managed-slice headers), **not** a
 per-element map.
 
+An **untyped** operand takes its **default type** (§6.2 `const.default`), and is
+reinterpreted as a value of it: an untyped integer as an `int` (one that does not fit
+`int` is an error, `const.default.int-width`), an untyped floating-point constant as a
+`float64`, an untyped boolean — a boolean constant, or a comparison's or a logical
+operator's result — as a `bool` of one byte, and a string literal as a
+`@[]readonly char`, whose explicit aggregate form is the 4-word struct above.
+
 `bit_cast` takes **no** reference (it never `RefInc`s or `RefDec`s — it is a pure
 bit view, not a managed copy); the programmer is responsible for the
 reference-count consequences of any managed pointer it thereby fabricates or
@@ -332,7 +339,10 @@ A `bit_cast` between types of **different** proximal size is a
 **compile-time error**, as is a `bit_cast` of the untyped `nil` (`bit_cast(*int, nil)`):
 `nil` takes a type only from a destination that names one (§7.7 `type.nil.literal`),
 so it has no representation of its own to reinterpret — `cast(T, nil)` gives a
-pointer or function value its nil (§8.5). A same-size `bit_cast` whose **source alignment does not
+pointer or function value its nil (§8.5). A **constant** operand of a `bit_cast` to `bool` (or a
+type whose underlying type is `bool`) outside `{0, 1}` (`bit_cast(bool, cast(uint8, 2))`) is
+a compile-time **error**, as for `unsafe_cast` (§8.7): a `bool` holds only `0` or `1`. A
+same-size `bit_cast` whose **source alignment does not
 meet the target's**, or that **violates a type's invariants** — for example reinterpreting
 `*[]int32` as `*[]int64` (equal 2-word proximal size, but the result's `len` then
 counts a span twice the backing) — is **undefined** (Ch.21).
