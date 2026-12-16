@@ -126,7 +126,10 @@ signature), a composite literal of a written type (not `[...]T`), a `cast` or
 `bit_cast` (its target type), and a call of a function of the package or of an
 imported one, of a generic function's instance, of a method of a package
 variable, or of a function literal written where it is called (the function's
-one result; for a method, the variable's type is needed). Any other
+one result; for a method, the variable's type is needed). A generic function's
+instance needs only the type arguments its result reads, as a call needs none
+of its parameters' types: with `func P2[U any, T any]() T`, the head type of
+`P2[[K]int8, [3]int8]()` is `[3]int8`, whatever K is. Any other
 initializer's type depends, throughout the initializer (a function literal's
 body included), on the type of each variable and the value of each constant it
 names outside its array lengths, and on each type written in it. A type depends
