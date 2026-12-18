@@ -314,3 +314,16 @@ package's own top-level `var` initializers likewise run in dependency order
 function**: a package has no implicit initializer hook beyond the
 initialization of its package-level variables. Program startup and the `main` entry point are specified
 in Ch.17.
+
+`decl.order.nesting` _(Constraint)_ — Working out a function's or method's
+result type can need another's worked out first, and that one another, and so
+on: with `const Z = len(V0.M())`, `var V0 *I0` and
+`interface I0 { M() [len(V1.M())]int8 }`, Z's value needs the result type of
+I0's M (`len(e)` needs the type e spells at its head, §9.2
+`decl.var.type-acyclic`), whose array length needs the result type of I1's M,
+and so on. An implementation may bound the length of such a chain of result
+types worked out one inside another. The bound is implementation-defined and at
+least 128 (§21.4). Which result types are worked out inside which is the
+implementation's: one that works out the result types a declaration needs
+before the declaration itself does not nest them, so a program with a longer
+chain may be accepted.
