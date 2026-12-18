@@ -429,6 +429,26 @@ type parameter takes part, at each instantiation that misses (§12.3
 > instantiated at `T = int` works because `pkg/builtins/lang` provides
 > `impl int : Orderable` (§11.10); `int.Compare` is called directly.
 
+`gen.satisfy.order` — Working out an instantiation (§12.3 `gen.mono.nesting`)
+checks none of its type arguments against a constraint: a type argument is
+checked once its instantiation is worked out. So a constraint may need the
+instantiation whose type argument it checks — a function's result type, a type's
+fields or size, an interface's method signatures, an alias's target — or one whose
+own constraint needs that one; neither is a cycle. With
+`interface I[X any] { Get() [3]int }` and `impl A : I[[3]int]`, `G[A]` checks `A`
+against `I[[3]int]` for `func G[U I[[len(G[A]())]int]]() [3]int8`, whose result
+type is `[3]int8`; so does `B[A]` for
+`type B[T I[[len(B[A]{}.a)]int]] struct { a [3]int; t T }`; and so do `G1[A]`
+and `G2[A]` for `func G1[U I[[len(G2[A]())]int]]() [3]int8` and
+`func G2[U I[[len(G1[A]())]int]]() [3]int8`. (A type parameter still may not
+appear in its own constraint: §12.1 `gen.constraint.self`.) An instantiation a
+constraint needs that cannot be worked out is that instantiation's error, reported
+where it is named (§12.3 `gen.mono.check`), and no type argument is checked
+against the constraint. A cycle met in forming a constraint is an error of the
+declarations on it: a result type that depends on itself (§10.1
+`func.result.acyclic`), or an array length that needs itself (§9.2
+`decl.var.type-acyclic`).
+
 `gen.no-conditional-impls` _(Constraint)_ — Neither a **conditional** impl (one
 carrying an extra constraint beyond the type's own, so it applies only for certain
 type arguments) nor a **specific-instantiation** impl (concrete type arguments in
