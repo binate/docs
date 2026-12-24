@@ -126,7 +126,8 @@ signature), a composite literal of a written type (not `[...]T`), a `cast` or
 `bit_cast` (its target type), and a call of a function of the package or of an
 imported one, of a generic function's instance, of a method of a package
 variable, or of a function literal written where it is called (the function's
-one result; for a method, the variable's type is needed). A generic function's
+one result; for a method, the method's result and, of the variable's type, the
+declarations the method is found through, as below). A generic function's
 instance needs only the type arguments its result reads, as a call needs none
 of its parameters' types: with `func P2[U any, T any]() T`, the head type of
 `P2[[K]int8, [3]int8]()` is `[3]int8`, whatever K is. Any other
@@ -146,7 +147,13 @@ only the array its length is read from — through a named type's underlying
 type, an alias or `readonly` — not the types that array holds: with
 `type S struct { x [len(V)]int }` and `var V [3]S`, S's x is a `[3]int`, whatever
 S holds, while with `type S [len(V)]int` and `var V S`, S's length would need
-itself, and has no value (§7.5 `type.array.form`). A variable whose type depends
+itself, and has no value (§7.5 `type.array.form`). A call of a method of a
+package variable needs, of the variable's type, only the type declarations the
+method is found through (one pointer level included, §10.6
+`func.method.auto-deref`), not the array lengths written in them nor the types
+they hold: with `func (t T) m() [3]int8`, `var W T`, `type J = [len(V)]int8` and
+`var V [len(W.m())]J`, V is a `[3]J` even with `type T [len(V)]int8`, and with
+`var V = W.m()` V is a `[3]int8`. A variable whose type depends
 on itself, directly or through
 other variables, is an error ("variable type cycle"): `var v [len(v)]int`;
 `var u = [len(u)]int{}`;
