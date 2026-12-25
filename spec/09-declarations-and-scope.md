@@ -153,8 +153,18 @@ method is found through (one pointer level included, §10.6
 `func.method.auto-deref`), not the array lengths written in them nor the types
 they hold: with `func (t T) m() [3]int8`, `var W T`, `type J = [len(V)]int8` and
 `var V [len(W.m())]J`, V is a `[3]J` even with `type T [len(V)]int8`, and with
-`var V = W.m()` V is a `[3]int8`. A variable whose type depends
-on itself, directly or through
+`var V = W.m()` V is a `[3]int8`. A field selected on a package variable,
+directly or on a field selected so (`W.b`, `W.s.b`), needs, of the variable's
+type, only the type declarations the field is found through (one pointer level
+included, §13.8 `expr.member`) and the field's own type, not the other fields'
+types: with `type T struct { a [len(V)]int8; b [3]int8 }` and `var W T`,
+`var V = W.b` is a `[3]int8`, and with `b [3]J` in its place,
+`type J = [len(V)]int8` and `var V [len(W.b)]J`, V is a `[3]J`. A field
+selected on the way has its type needed too, a named type through its
+declaration alone and any other whole: with
+`type T struct { s struct { b [3]int8; c [len(V)]int8 } }`,
+`var V [len(W.s.b)]int8` needs s's whole type, whose c needs V. A variable
+whose type depends on itself, directly or through
 other variables, is an error ("variable type cycle"): `var v [len(v)]int`;
 `var u = [len(u)]int{}`;
 `var w = h(func() int { var a [len(w)]int; return 0 }).arr`, through a type its
