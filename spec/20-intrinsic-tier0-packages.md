@@ -167,7 +167,8 @@ one that is not (through a function value, or by name under the VM):
 ```
 type Package      struct { Name *[]readonly char; Functions *[]@FunctionInfo;
                            Globals *[]@GlobalInfo; Vtables *[]@VtableInfo;
-                           SatEntries *[]@SatEntryInfo; IfaceIds *[]@IfaceIdInfo }
+                           SatEntries *[]@SatEntryInfo; IfaceIds *[]@IfaceIdInfo;
+                           SatFrag *uint8 }
 type FunctionInfo struct { Pkg @Package; Name *[]readonly char; Value *uint8;
                            RetbufSize int; ParamSlots int; Sig *[]readonly char }
 type GlobalInfo   struct { Name *[]readonly char; Addr *uint8 }
@@ -200,7 +201,12 @@ function-value handles (`ShimAddr`), and its slot count. `SatEntries` lists one
 identity token, the sub-vtable an assertion installs, and the symbol names of the
 first two. `IfaceIds` lists one `IfaceIdInfo` per interface the package's code
 asserts to: the symbol name and address of its identity token. A table with
-nothing to list is empty.
+nothing to list is empty. `SatFrag` is opaque: the package's node in the
+program's linked package graph, through which the runtime gathers the linked
+packages' satisfaction entries; from it an implementation reaches the nodes of the
+packages the package imports, each naming its package and whether that package's
+code asserts an interface. It is nil in a descriptor an interpreter makes for a
+package it runs as bytecode.
 
 `TypeOf(x *any) *TypeInfo` returns the **canonical** `TypeInfo` record of the
 value boxed in `x` (§7.13.14 `type.layout.typeinfo`), nil for a nil interface
