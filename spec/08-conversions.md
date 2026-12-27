@@ -155,6 +155,15 @@ record, if it captures, is kept in the enclosing frame (§10.10
 `func.closure.allocation`), and `cast(Fn, func(…){…})` constructs a value of the
 named function-value type `Fn`.
 
+`conv.cast.no-borrow` _(Constraint)_ — `cast` takes **no implicit value borrow**
+into a raw interface value. The borrow of §11.4 `iface.construct.value-borrow` is
+not a case of §8.1 (the note there), so (1) does not admit it, and (2) adds none:
+with `x` a value whose `*T` satisfies `I`, `cast(*I, x)` is an error, though
+`var p *I = x` borrows `&x`. The cast is written `cast(*I, &x)`, which shows what is
+boxed. A value of a named interface-value type is a value here too: with
+`type NA *A`, `cast(*any, na)` is an error, where `var p *any = na` boxes `&na` as
+an `NA`; `cast(*any, cast(*A, na))` converts the interface value `na` holds instead.
+
 **(2) Explicit safe conversions** that are not implicit — the numeric scalar
 conversions, the named↔underlying scalar crossing, constant typing
 (`conv.cast.const-not-laundered`), and the aggregate retype

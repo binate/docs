@@ -80,6 +80,14 @@ string is the same one used to `import` the package; there is no separate short
 package identifier (the qualifier used at a call site comes from the import path,
 §16.3). A missing or misplaced package clause is a syntax error.
 
+`pkg.clause.path` _(Constraint)_ — A package path, the string of a package clause
+and of an import, is one or more **segments** separated by `/`, each a non-empty
+sequence of ASCII letters, decimal digits and `_` (`pkg/binate/parser`,
+`my_lib/v2`). Any other path is an error: one with an empty segment (a leading,
+trailing or doubled `/`) or with another character (`pkg/ev.il`, `pkg/my-lib`). (A
+package path is spelled into the symbol names of what its package declares, which
+draw on that set alone.)
+
 ## 16.3 Import declarations
 
 `pkg.import` —
@@ -102,6 +110,13 @@ the alias, when given).
 only as the qualifier of one of its package's members, `name.Member`. Read as an
 expression on its own — `var p = testing`, `f(testing)`, an operand of `==` — it is
 an error.
+
+`pkg.import.name` _(Constraint)_ — An import with no alias is named by its path's
+last segment, which must then be an identifier (§5.3) that is no keyword (§5.4,
+§5.5) and not the blank identifier `_`: `import "pkg/9x"`, `import "pkg/len"` and
+`import "pkg/_"` are errors. With an alias each is valid: `import n "pkg/9x"`, or
+`import _ "pkg/_"` to import a package for its initialization alone
+(`pkg.import.blank`).
 
 `pkg.import.scope` — An import binds its name in the **file scope** of the source
 file that declares it (§9.6 `decl.scope.levels`): the name is visible throughout
@@ -292,14 +307,18 @@ package A that exposes P also re-exports Q's members. Injection proceeds in
 dependency order, so a chain `A → P → Q` surfaces Q's members through A.
 
 `pkg.expose.conflict` _(Constraint)_ — A name reachable through **two** `expose`
-declarations, or through an `expose` **and** A's own exported declaration of the
-same name, is a **compile error** that names both origins — a message of the
-form `X: exposed by both "P" and "Q"` (two exposes) or `X: exposed by "P"
-conflicts with this package's own declaration of the same name` (expose vs. own
-declaration). (Because `expose` is surface-only, A's private names are never
-involved in a collision.) Two `expose` declarations of the **same** package are not
-such a conflict: a repeated `expose "P"` is idempotent (it re-exports nothing new;
-`bnlint`'s `doubled-expose` rule flags it).
+declarations for **two different** declarations, or through an `expose` **and** A's
+own exported declaration of the same name, is a **compile error** that names both
+origins — a message of the form `X: exposed by both "P" and "Q"` (two exposes) or
+`X: exposed by "P" conflicts with this package's own declaration of the same name`
+(expose vs. own declaration). (Because `expose` is surface-only, A's private names
+are never involved in a collision.) Two `expose` declarations of the **same**
+package are not such a conflict: a repeated `expose "P"` is idempotent (it
+re-exports nothing new; `bnlint`'s `doubled-expose` rule flags it). Nor are two
+`expose` declarations that reach **one** declaration by different paths,
+`expose "P"` beside `expose "Q"` where Q's `.bni` itself exposes P
+(`pkg.expose.transitive`), or two forwarders that each expose P: re-export is by
+identity (`pkg.expose.identity`), so the name denotes P's entity either way.
 
 `pkg.expose.dep` — `expose "P"` makes A **depend on** P: P is loaded, checked,
 and initialized before A, exactly as an `import` edge would (Ch.17). `expose`

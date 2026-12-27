@@ -76,6 +76,7 @@ conv.cast	constraint-candidate	08-conversions.md
 conv.cast.aggregate-retype	positive	08-conversions.md
 conv.cast.const-not-laundered	constraint-candidate	08-conversions.md
 conv.cast.float-int-saturation	positive	08-conversions.md
+conv.cast.no-borrow	constraint	08-conversions.md
 conv.cast.safe	constraint-candidate	08-conversions.md
 conv.managed-to-raw	positive	08-conversions.md
 conv.no-implicit-named	positive	08-conversions.md
@@ -374,6 +375,7 @@ pkg.cexport.semantics	positive	16b-build-constraints.md
 pkg.cexport.signature	positive	16b-build-constraints.md
 pkg.cglobal	positive	16b-build-constraints.md
 pkg.clause	positive	16-packages-and-program-structure.md
+pkg.clause.path	constraint	16-packages-and-program-structure.md
 pkg.export	constraint-candidate	16-packages-and-program-structure.md
 pkg.expose	positive	16-packages-and-program-structure.md
 pkg.expose.bni-only	constraint	16-packages-and-program-structure.md
@@ -391,6 +393,7 @@ pkg.identity	constraint-candidate	16-packages-and-program-structure.md
 pkg.import	positive	16-packages-and-program-structure.md
 pkg.import.blank	positive	16-packages-and-program-structure.md
 pkg.import.conflict	constraint	16-packages-and-program-structure.md
+pkg.import.name	constraint	16-packages-and-program-structure.md
 pkg.import.once	constraint	16-packages-and-program-structure.md
 pkg.import.qualifier	constraint	16-packages-and-program-structure.md
 pkg.import.scope	positive	16-packages-and-program-structure.md
