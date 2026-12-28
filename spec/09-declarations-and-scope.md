@@ -62,8 +62,9 @@ outside the operands of `len`, and on what the value of each `len(e)` in it, not
 within another's operand, needs (§9.2 `decl.var.type-acyclic`): e's head type,
 when e spells its type at its head, or else, throughout e (a function literal's
 body included), the type of each variable and the value of each constant it names
-outside its array lengths, and each type written in it. So `const K = len(f(K))`,
-for `func f(x int) [3]int`, is 3, as is
+outside its array lengths, each type written in it, and the result type of each
+function or method it calls, not its parameters' types. So
+`const K = len(f(K))`, for `func f(x int) [3]int`, is 3, as is
 `const K = len(pick(func() int { return K }))`, while `const K = len([K]int{})`
 depends on K through its head's length, and
 `const K = len(h(func() int { var a [K]int; return 0 }).arr)` through a type its
@@ -133,16 +134,18 @@ of its parameters' types: with `func P2[U any, T any]() T`, the head type of
 `P2[[K]int8, [3]int8]()` is `[3]int8`, whatever K is. Any other
 initializer's type depends, throughout the initializer (a function literal's
 body included), on the type of each variable and the value of each constant it
-names outside its array lengths, and on each type written in it. A type depends
-on each variable whose type, and each constant whose value, the value of an
-array length written within it needs. The value of `len(e)` needs e's type,
+names outside its array lengths, on each type written in it, and on the result
+type of each function or method it calls, not on its parameters' types. A type
+depends on each variable whose type, and each constant whose value, the value of
+an array length written within it needs. The value of `len(e)` needs e's type,
 found as an initializer's is: the type e spells at its head, or else, throughout
 e (a function literal's body included), the type of each variable and the value
-of each constant it names outside its array lengths, and each type written in
-it. So `len(v)` needs
-v's type,
-`len(pick(func() int { return len(v) }))` only pick's result's, and
-`len(h(func() int { return len(v) }).arr)` v's. Of e's type, `len(e)` needs
+of each constant it names outside its array lengths, each type written in it,
+and the result type of each function or method it calls. So `len(v)` needs v's
+type, `len(pick(func() int { return len(v) }))` only pick's result's,
+`len(h(func() int { return len(v) }).arr)` v's and h's result's, and
+`len(f(Z).arr)`, for `func f(x [len(V)]int) S`, f's result's, not V's type. Of
+e's type, `len(e)` needs
 only the array its length is read from — through a named type's underlying
 type, an alias or `readonly` — not the types that array holds: with
 `type S struct { x [len(V)]int }` and `var V [3]S`, S's x is a `[3]int`, whatever
