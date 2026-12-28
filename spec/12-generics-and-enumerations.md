@@ -191,7 +191,8 @@ for a generic function, in its signature and body; for a generic struct, in its
 fields, in the signature and body of **every** method declared on it (whether or
 not the program calls it), and in each parameterized `impl` of it
 (`gen.impl.generic-recv`); for a generic interface, in its method signatures and
-the interfaces it extends. Neither way names an instantiation whose type arguments
+the interfaces it extends; and for a generic of any kind, in its type parameters'
+constraints. Neither way names an instantiation whose type arguments
 contain `Self` (`Box[Self]` in an interface method signature): `Self` stands for
 each implementing type, whose own instantiation (`Box[P]` for `impl P : I`,
 `Box[*P]` for `impl *P : I`) its implementing method names (§11.9
@@ -242,11 +243,23 @@ another, and so on: `S0[int]` holding an `S1[int]` by value needs the fields of
 through other declarations worked out in between: a variable, constant, type or
 function named there whose type, value or result type names the next
 instantiation (`func G[T any]() [len(X)]T` with `var X [len(H[int]())]int`).
+So can checking an instantiation's type arguments against its type parameters'
+constraints, which follows its working out (§12.4 `gen.satisfy.order`): a
+constraint resolved for the type arguments can need an instantiation it names
+worked out and then checked against its own constraints, and so on — except an
+instantiation whose check is already under way on the chain, which is worked out
+and not checked again there, and is no further link
+(`func G[U I[[len(G[A]())]int]]()` checking `G[A]`). With
+`interface I[X any] { Get() [3]int }`, a type `A` and
+`func G[V any, U I[[len(G[[1]V, A]())]int]]() [3]int8`, checking `G[int, A]`'s
+type argument `A` against `U`'s constraint needs `G[[1]int, A]`, whose check needs
+`G[[1][1]int, A]`, without end (an infinite set, `gen.mono.instances`).
 An implementation may bound the length of such a chain of instantiations, each
-named in the fields, the signature, a method's signature, an interface extended or
-the alias target of the one before, or in a declaration worked out between them,
-which counts as nothing. The chain starts at an instantiation written in the
-program, or at a generic declaration, checked with its type parameters as its
+named in the fields, the signature, a method's signature, an interface extended,
+the alias target or a type parameter's constraint of the one before, or in a
+declaration worked out between them, which counts as nothing. The chain starts at
+an instantiation written in the program, or at a generic declaration, checked with
+its type parameters as its
 arguments; either counts as one. It counts an instantiation whose type arguments
 contain type parameters, as a generic declaration's own fields and signatures
 name it (`S1[T]` in `type S0[T any] struct { s S1[T] }`), except an instantiation
@@ -431,7 +444,9 @@ type parameter takes part, at each instantiation that misses (§12.3
 
 `gen.satisfy.order` — Working out an instantiation (§12.3 `gen.mono.nesting`)
 checks none of its type arguments against a constraint: a type argument is
-checked once its instantiation is worked out. So a constraint may need the
+checked once its instantiation is worked out, and an instantiation the check needs
+is worked out and checked inside it, on the chain `gen.mono.nesting` bounds,
+unless its own check is already under way there. So a constraint may need the
 instantiation whose type argument it checks — a function's result type, a type's
 fields or size, an interface's method signatures, an alias's target — or one whose
 own constraint needs that one; neither is a cycle. With
